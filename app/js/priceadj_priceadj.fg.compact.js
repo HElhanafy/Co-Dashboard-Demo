@@ -227,11 +227,11 @@ const view = c.view, blines = c.blines, SEE = c.see;
 if (!window.svXlsx) return;
 let head, lines = [], W;
 if (view === 'EDIT') {
-head = ['Code', 'Item', 'Unit', 'Factor', 'Current price', 'New price', 'Change %'];
-W = [16, 46, 12, 9, 14, 14, 10];
+head = ['Code', 'Item', 'Unit', 'Factor', 'Balance', 'Current price', 'New price', 'Change %'];
+W = [16, 46, 12, 9, 12, 14, 14, 10];
 if (SEE) { head.push('Avg cost', 'Profit', 'Margin %'); W.push(14, 14, 10); }
 c.rows.forEach(r => {
-const s = [[r.code, 3], [r.name, 0], [r.unit, 0], [r.fac, 6], [r.cur == null ? '' : r.cur, r.cur == null ? 0 : 6], [r.np == null ? '' : r.np, r.np == null ? 0 : 6], [r.chg == null ? '' : r.chg, r.chg == null ? 0 : 2]];
+const s = [[r.code, 3], [r.name, 0], [r.unit, 0], [r.fac, 6], [r.bal, 6], [r.cur == null ? '' : r.cur, r.cur == null ? 0 : 6], [r.np == null ? '' : r.np, r.np == null ? 0 : 6], [r.chg == null ? '' : r.chg, r.chg == null ? 0 : 2]];
 if (SEE) s.push([r.cost == null ? '' : r.cost, r.cost == null ? 0 : 6], [r.prof == null ? '' : r.prof, r.prof == null ? 0 : 5], [r.mg == null ? '' : r.mg, r.mg == null ? 0 : 2]);
 lines.push(s);
 });
@@ -327,6 +327,34 @@ sync = () => setTimeout(() => { const l = log(); g.style.display = l && l.classL
 document.addEventListener('click', sync);
 ['paFrom', 'paTo'].forEach(id => A.$(id).addEventListener('change', () => { const l = log(); if (l) { l.click(); } }));
 }
+window.paQ = function (v) { return (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+function paStores(code) {
+const A = paA;
+if (!A) return;
+let r = null;
+A.rows().forEach(x => { if (x.code === code) r = x; });
+if (!r) return;
+const T = A.T, esc = A.esc, ar = window.JM_LANG === 'AR', Q = window.paQ;
+const card = (cl, lab, val, unit) => '<div class="k' + cl + '"><span>' + T(lab) + '</span><b>' + val + '</b>' + (unit ? '<i>' + esc(r.unit) + '</i>' : '') + '</div>';
+A.dlg('<h4>' + T('Stock by store') + '</h4><div class="pa-stk-i"><span class="pa-stk-c">' + esc(r.code) + '</span><bdi>' + esc(r.name) + '</bdi></div><div id="paStk"><div class="res">' + T('Loading...') + '</div></div>'
++ '<div class="pa-row"><button type="button" class="pa-btn quiet" data-close>' + T('Close') + '</button></div>');
+A.call({ x01: 'stores', x02: code }, d => {
+const box = A.$('paStk');
+if (!box) return;
+let tot = 0, dmg = 0, n = 0, a = '', b = '';
+(d.rows || []).forEach(x => {
+const q = x[4] / r.fac, bad = x[3] === 2, row = '<tr' + (bad ? ' class="dm"' : '') + '><td><span class="pa-stk-c">' + esc(x[0]) + '</span>' + esc((ar ? x[2] : x[1]) || '') + '</td><td class="num">' + Q(q) + '</td></tr>';
+if (bad) { dmg += q; b += row; } else { tot += q; n += 1; a += row; }
+});
+box.innerHTML = '<div class="pa-stk-k">' + card('', 'Total without damaged stores', Q(tot), 1) + card('', 'Stores', n, 0) + (b ? card(' dm', 'Damaged', Q(dmg), 1) : '') + '</div>'
++ '<table class="pa-stk"><thead><tr><th>' + T('Store') + '</th><th class="num">' + T('Balance') + '</th></tr></thead><tbody>'
++ (a || '<tr><td colspan="2" class="pa-empty">' + T('No balance in any store') + '</td></tr>')
++ '<tr class="tot"><td>' + T('Total') + '</td><td class="num">' + Q(tot) + '</td></tr>'
++ (b ? '<tr class="sep"><td colspan="2">' + T('Damaged stores - not in the balance') + '</td></tr>' + b : '')
++ '</tbody></table>';
+}, e => { const box = A.$('paStk'); if (box) box.innerHTML = '<div class="pa-note bad">' + esc(e) + '</div>'; });
+}
+document.addEventListener('click', e => { const t = e.target && e.target.closest ? e.target.closest('.pa-bal') : null; if (t) paStores(t.getAttribute('data-c')); });
 window.paFind = function (A) {
 const inp = A.$('itemInput');
 paA = A; paRange(A);

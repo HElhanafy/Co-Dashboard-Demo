@@ -45,6 +45,14 @@ w.appendChild(P);
 P.addEventListener('click', onClick);
 return P;
 }
+function arcBtn() {
+var cur = STACK[STACK.length - 1], n;
+if (!cur || cur.k === 'list' || !DOC || !window.jmArch || DOC.h.arc === undefined || DOC.h.arc === null) { return ''; }
+n = +DOC.h.arc || 0;
+if (n > 0) { return '<button type="button" class="jx-btn" data-sd="arc">Stamped copy</button>'; }
+if (+DOC.h.cash) { return ''; }
+return '<button type="button" class="jx-btn" disabled style="opacity:.5;cursor:default">Not archived</button>';
+}
 function topHtml(ready) {
 var i, c = OPT.crumb || [], h = '<div class="sd-head"><div class="sd-crumb">';
 for (i = 0; i < c.length; i++) { h += '<span class="c1" data-sd="close">' + esc(c[i]) + '</span><span class="sep">&rsaquo;</span>'; }
@@ -53,7 +61,7 @@ if (i < STACK.length - 1) { h += '<span class="c1" data-sd="go" data-i="' + i + 
 else { h += '<span class="c2">' + esc(STACK[i].label) + '</span>'; }
 }
 h += '</div><div class="sd-btns">';
-if (ready) { h += '<div class="jx"><button type="button" class="jx-btn" data-sd="print">&#8681; Export PDF</button></div>'; }
+if (ready) { h += arcBtn() + '<div class="jx"><button type="button" class="jx-btn" data-sd="print">&#8681; Export PDF</button></div>'; }
 h += '<button type="button" class="sd-back" data-sd="back">&lsaquo; Back</button></div></div>';
 return h;
 }
@@ -350,6 +358,7 @@ a = t.getAttribute('data-sd');
 if (a === 'back') { back(); return; }
 if (a === 'close') { close(); return; }
 if (a === 'print') { doPrint(); return; }
+if (a === 'arc' && DOC && window.jmArch) { window.jmArch.view({ tt: DOC.h.t, sr: DOC.h.s }); return; }
 if (a === 'go') { STACK.length = (+t.getAttribute('data-i')) + 1; load(); return; }
 if (a === 'orig' && DOC) { pushDoc(DOC.h.ot, DOC.h.os); return; }
 if (a === 'doc') { pushDoc(+t.getAttribute('data-t'), +t.getAttribute('data-s')); return; }

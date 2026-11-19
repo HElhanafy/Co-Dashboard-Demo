@@ -16,7 +16,7 @@
 <script src="../shim/srv_shared.js"></script>
 <script src="../shim/srv_stval.js"></script>
 <script src="../shim/srv_stock.js"></script>
-<script src="js/stval_stval_xlsx.compact.js"></script>
+<script src="js/stval_stval.fg.compact.js"></script>
 </head>
 <body data-alias="STVAL">
 <script src="../shim/shell.js"></script>
@@ -108,7 +108,8 @@
                             <input type="date" id="fDate">
                         </div>
                     </div>
-                    <div class="filter-group">
+                    <!-- user 19/11/2026: no warehouse type filter (always all types); the select stays for the script -->
+                    <div class="filter-group" style="display:none">
                         <label>Warehouse Type</label>
                         <select id="fType"><option value="">All Types</option></select>
                     </div>
@@ -142,7 +143,8 @@
                 <button type="button" class="sk-reset" id="resetBtn" title="Clear all filters">&#8635; Reset</button>
             </div>
         </div>
-        <div class="sk-line">
+        <!-- user 19/11/2026: the report is of the company alone - the branch and warehouse chips stay in the page for the script but are not shown -->
+        <div class="sk-line" style="display:none">
             <span class="sk-lbl" title="Company, or one branch (same branches as the balances report)">Branches</span>
             <div class="sk-chips" id="branchChips"></div>
         </div>
@@ -292,11 +294,47 @@ tr.sv-res td .n { font-style: normal; font-weight: 600; color: var(--navy); }
     body.sv-pdf #printTablePanel tr.grp-row .tw { display: none; }
     body.sv-pdf #printTablePanel tr.child-row.hidden { display: none !important; }
     body.sv-pdf #printTablePanel tr.lot-sum td { background: #eef0f7 !important; font-weight: 700 !important; }
-    body.sv-pdf #printTablePanel tr.cost-off td.c-cost, body.sv-pdf #printTablePanel tr.cost-off td.c-val { color: #b5762a !important; font-weight: 700; }
-    body.sv-pdf #printTablePanel tr.price-off td.c-cost, body.sv-pdf #printTablePanel tr.price-off td.c-price { color: #c14a44 !important; font-weight: 700; }
+    /* user 19/11/2026: the sheet carries no cost flag - no "cost above price" text, no red or amber cells */
+    body.sv-pdf #printTablePanel tr.price-off td.c-name:after { content: none !important; }
+    body.sv-pdf #printTablePanel tr.cost-off td, body.sv-pdf #printTablePanel tr.price-off td { background: transparent !important; color: inherit !important; font-weight: inherit !important; }
     body.sv-pdf #printTablePanel tr.sv-res td { color: #555 !important; font-style: italic; }
     body.sv-pdf #printTablePanel tr.sv-total td { font-weight: 700 !important; background: #e7e8eb !important; border-top: 2px solid var(--c-accent) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body.sv-pdf #printTablePanel tr.sv-total { break-before: avoid-page !important; page-break-before: avoid !important; }
+}
+/* 19/11/2026 - Items table with the item columns (thead.sv-xh, STVAL_EXT.JS): a gap line between the classes, no item count on the class line,
+   two header rows and one colour per column group (balances navy, on order purple, prices green); the same on the sheet */
+tr.sv-gap td { height: 10px; padding: 0 !important; border: none !important; background: var(--panel) !important; }
+#printTablePanel tr.grp-row .cnt { display: none; }
+thead.sv-xh th { text-align: center; vertical-align: middle; }
+thead.sv-xh tr.sv-h1 th { height: 36px; box-sizing: border-box; padding-top: 6px; padding-bottom: 6px; }
+thead.sv-xh tr.sv-h2 th { top: 36px; }
+#printTablePanel thead.sv-xh th.sv-gb, #printTablePanel thead.sv-xh th.sv-go, #printTablePanel thead.sv-xh th.sv-gp { color: var(--panel) !important; font-weight: 700; letter-spacing: .08em; text-align: center !important; }
+#printTablePanel thead.sv-xh th.sv-gb { background: var(--navy) !important; }
+#printTablePanel thead.sv-xh th.sv-go { background: var(--purple) !important; }
+#printTablePanel thead.sv-xh th.sv-gp { background: var(--good) !important; }
+#printTablePanel thead.sv-xh th.sv-b { color: var(--navy) !important; background: color-mix(in srgb, var(--navy) 14%, var(--panel)) !important; }
+#printTablePanel thead.sv-xh th.sv-o { color: var(--purple) !important; background: color-mix(in srgb, var(--purple) 14%, var(--panel)) !important; }
+#printTablePanel thead.sv-xh th.sv-p { color: var(--good) !important; background: color-mix(in srgb, var(--good) 14%, var(--panel)) !important; }
+thead.sv-xh ~ tbody td.sv-b { background: color-mix(in srgb, var(--navy) 5%, transparent); }
+thead.sv-xh ~ tbody td.sv-o { background: color-mix(in srgb, var(--purple) 6%, transparent); }
+thead.sv-xh ~ tbody td.c-cost, thead.sv-xh ~ tbody td.c-price { background: color-mix(in srgb, var(--good) 6%, transparent); color: var(--text); }
+.sv-z { color: var(--muted); }
+/* zero-balance items (switch) and the profit margin */
+tr.sv-zr td.c-code, tr.sv-zr td.c-name, tr.sv-zr td.c-unit { color: var(--muted); }
+td.sv-mg { font-weight: 600; } td.sv-mg.neg { color: var(--bad) !important; }
+@media print {
+    body.sv-pdf #printTablePanel tr.sv-gap td { height: 7px; border: none !important; background: transparent !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th { text-align: center !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-gb { background: var(--navy) !important; color: var(--panel) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-go { background: var(--purple) !important; color: var(--panel) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-gp { background: var(--good) !important; color: var(--panel) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-b { background: color-mix(in srgb, var(--navy) 14%, var(--panel)) !important; color: var(--navy) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-o { background: color-mix(in srgb, var(--purple) 14%, var(--panel)) !important; color: var(--purple) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh th.sv-p { background: color-mix(in srgb, var(--good) 14%, var(--panel)) !important; color: var(--good) !important; }
+    body.sv-pdf #printTablePanel thead.sv-xh ~ tbody td.sv-b { background: color-mix(in srgb, var(--navy) 6%, var(--panel)) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.sv-pdf #printTablePanel thead.sv-xh ~ tbody td.sv-o { background: color-mix(in srgb, var(--purple) 7%, var(--panel)) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.sv-pdf #printTablePanel thead.sv-xh ~ tbody td.c-cost, body.sv-pdf #printTablePanel thead.sv-xh ~ tbody td.c-price { background: color-mix(in srgb, var(--good) 7%, var(--panel)) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.sv-pdf #tableNote { display: none !important; }
 }
 </style>
 

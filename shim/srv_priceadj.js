@@ -11,6 +11,13 @@
     }
     function ok(i) { return i && i[7] && i[2] !== null && i[2] >= 0 && i[5] > 0; }
     function clsOf(i) { return String(i[2] + 1); }
+    // balance column (19/11/2026): stock of the item per warehouse in base units; the demo has no damaged store, every store is type 1
+    var bal = null;
+    function balOf(c) {
+        if (!bal) { bal = {}; (D.stock || []).forEach(function (s) { var m = bal[s[0]] || (bal[s[0]] = {}); m[s[1]] = (m[s[1]] || 0) + s[4]; }); }
+        return bal[c] || {};
+    }
+    function total(c) { var m = balOf(c), n = 0, k; for (k in m) { n += m[k]; } return n; }
 
     window.DEMO_RENDERERS.priceadj = function () {
         var k = {};
@@ -30,7 +37,12 @@
             var d = drafts[p.x02];
             return { cost: 1, draft: d ? { no: d.no, saved: d.saved, msg: null, lines: d.lines } : null,
                      rows: D.items.filter(function (x) { return ok(x) && clsOf(x) === p.x02; })
-                                  .map(function (x) { return [1, x[0], x[1], x[1], x[6], units(x)]; }) };
+                                  .map(function (x) { return [1, x[0], x[1], x[1], x[6], units(x), total(x[0])]; }) };
+        }
+        if (a === 'stores') {
+            var m = balOf(p.x02);
+            return { rows: D.warehouses.filter(function (w) { return m[w[0]]; }).map(function (w) { return [w[0], w[1], w[1], 1, m[w[0]]]; })
+                                       .sort(function (x, y) { return y[4] - x[4]; }) };
         }
         if (a === 'find') {
             var t = String(p.x02 || '').toUpperCase();

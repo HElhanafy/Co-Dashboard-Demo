@@ -40,7 +40,7 @@ var r = Math.round(v * 10) / 10;
 return r.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 function fm(v) { return (Math.round(v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-function fc(v) { return (Math.round(v * 10000) / 10000).toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
+function fc(v) { return (Math.round(v * 10000) / 10000).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 }); }
 function dmy(s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '-'; }
 var DASH = String.fromCharCode(8212), SEP = ' ' + String.fromCharCode(8250) + ' ', NE = String.fromCharCode(8800);
 var STM = {}, TYPES = [], TORD = { 1: 1, 3: 2, 2: 3, 4: 4, 11: 5, 99: 6 };
@@ -63,7 +63,7 @@ function stName(s) { return s.ns || s.na || s.n; }
 function typeLabel() { var t = TYPES.filter(function (x) { return x.t === +type; })[0]; return type === '' ? 'All types' : (t ? t.tl : ''); }
 var date = META.today, type = '', cls = '', qry = '', chk = '', LOT = false, nosut = false;
 var openB = null, openS = null, collapsed = {}, allClosed = false;
-var LD = { date: null, rows: [] }, loaded = false, busy = false;
+var X = window.svExt, XH = false, LD = { date: null, rows: [] }, loaded = false, busy = false;
 var GL = { date: null, rows: [], asof: '' }, glBusy = false, glOff = false;
 var fDate = document.getElementById('fDate'), fType = document.getElementById('fType'),
 fClass = document.getElementById('fClass'), fItem = document.getElementById('fItem'),
@@ -161,12 +161,16 @@ bindChips(wChips, 's', function (c) { openS = c; render(); });
 cChips.innerHTML = chipHtml('', !chk, 'k', '', 'All items', 0, 'No check filter') +
 chipHtml(' ck-price', chk === 'price', 'k', 'price', 'Cost above sale price', R.nPrice, 'Items whose unit cost (or one of their lots) is above the sale price') +
 chipHtml(' ck-issue', chk === 'issue', 'k', 'issue', 'Cost issue', R.nIssue, 'Items with a lot in stock and no cost, a negative cost or a negative balance') +
-chipHtml(' ck-sut', nosut, 'k', 'sut', nosut ? 'Sutures hidden' : 'Hide sutures', 0, 'Hide or show the surgical sutures (class 1001) - independent of the check filter');
-bindChips(cChips, 'k', function (k) { if (k === 'sut') nosut = !nosut; else chk = k || ''; render(); });
+chipHtml(' ck-sut', nosut, 'k', 'sut', nosut ? 'Sutures hidden' : 'Hide sutures', 0, 'Hide or show the surgical sutures (class 1001) - independent of the check filter') +
+(X ? chipHtml(' ck-sut', X.zo, 'k', 'zero', 'Show zero balances', 0, 'Active items with no balance in this scope at their last cost') : '');
+bindChips(cChips, 'k', function (k) { if (k === 'sut') nosut = !nosut; else if (k === 'zero') X.zo = !X.zo; else chk = k || ''; render(); });
 }
 function build(ts) {
 var inScope = {}, byItem = {}, out = [], nLots = 0, vItems = 0, vLots = 0, bad = [], po = [], resV = 0, resN = 0, k;
 scopeStores(ts).forEach(function (c) { inScope[c] = 1; });
+XH = !LOT && X;
+if (X) X.sc(LD.rows, inScope);
+function zr(it) { if (XH && !chk && X.z(it) && itemOk(it.c)) out.push({ it: it, lots: [], b: 0, v: 0, z: 1 }); }
 LD.rows.forEach(function (r) {
 if (!inScope[r[1]] || !itemOk(r[0])) return;
 if (Math.abs(r[4]) <= 0.0005) { if (!chk && Math.abs(r[5]) > 0.005) { resV += r[5]; resN++; } return; }
@@ -176,7 +180,7 @@ m[key].b += r[4]; m[key].v += r[5];
 });
 ITEMS.forEach(function (it) {
 var m = byItem[it.c], lots = [], b = 0, v = 0, off = 0, pr = 0, row, f = it.f || 1;
-if (!m) return;
+if (!m) { zr(it); return; }
 for (k in m) {
 if (Math.abs(m[k].b) <= 0.0005) continue;
 m[k].off = (m[k].b < 0) || (m[k].v <= 0.005);
@@ -185,7 +189,7 @@ if (m[k].off) off++;
 if (m[k].po) pr++;
 lots.push(m[k]); b += m[k].b; v += m[k].v;
 }
-if (!lots.length) return;
+if (!lots.length) { zr(it); return; }
 lots.sort(function (a, c) { return (a.exp || '9999') < (c.exp || '9999') ? -1 : ((a.exp || '9999') > (c.exp || '9999') ? 1 : (a.lot < c.lot ? -1 : 1)); });
 row = { it: it, lots: lots, b: b, v: v, off: off, pr: pr, po: it.sp > 0 && b > 0 && (v / b * f) > it.sp + 0.00005 };
 if (off) bad.push(it.c);
@@ -222,18 +226,19 @@ st.className = 'sv-eq' + (loaded ? (Math.abs(diff) < 0.005 ? ' ok' : ' bad') : '
 st.textContent = !loaded ? DASH : (Math.abs(diff) < 0.005 ? '= matched' : NE + ' off by ' + fm(diff));
 }
 function head() {
-var nc = LOT ? 9 : 7;
-tHead.innerHTML = '<tr class="print-title-row"><th colspan="' + nc + '">' + esc(printTitle()) + '</th></tr><tr>' +
+var nc = LOT ? 9 : (XH ? 11 : 7);
+tHead.className = XH ? 'sv-xh' : '';
+tHead.innerHTML = '<tr class="print-title-row"><th colspan="' + nc + '">' + esc(printTitle()) + '</th></tr>' + (XH ? X.hd : '<tr>' +
 '<th class="c-code">ITEM CODE</th><th>DESCRIPTION</th><th>UNIT</th>' + (LOT ? '<th>LOT</th><th>EXPIRY</th>' : '') +
-'<th class="num">QUANTITY</th><th class="num">UNIT COST</th><th class="num">SALE PRICE</th><th class="num">VALUE</th></tr>';
+'<th class="num">QUANTITY</th><th class="num">UNIT COST</th><th class="num">SALE PRICE</th><th class="num">VALUE</th></tr>');
 return nc;
 }
 function grpRow(curC, rows, nc) {
 var cnt = 0, v = 0, i;
 for (i = 0; i < rows.length; i++) if (rows[i].it.cl === curC) { cnt++; v += rows[i].v; }
 return '<tr class="grp-row' + (collapsed[curC] ? '' : ' open') + '" data-c="' + esc(curC) + '">' +
-'<td colspan="' + (nc - 1) + '"><span class="tw">&#9654;</span> ' + esc(CLN[curC] || ('Class ' + curC)) + '<span class="cnt">' + cnt + ' items</span></td>' +
-'<td class="c-val">' + fm(v) + '</td></tr>';
+'<td colspan="' + (XH ? nc : nc - 1) + '"><span class="tw">&#9654;</span> ' + esc(CLN[curC] || ('Class ' + curC)) + '<span class="cnt">' + cnt + ' items</span></td>' +
+(XH ? '' : '<td class="c-val">' + fm(v) + '</td>') + '</tr>';
 }
 function render() {
 if (LD.date !== date) { load(); return; }
@@ -254,13 +259,14 @@ noteEl.style.display = 'none'; return;
 rows.forEach(function (r) {
 var it = r.it, hid = collapsed[it.cl] ? ' hidden' : '', f = it.f || 1, sp = '<td class="c-price">' + priceTxt(it) + '</td>';
 var tip = r.off ? 'Cost issue: ' + r.off + ' lot(s) with no cost, negative cost or negative balance' : (r.po || r.pr ? 'Cost above the sale price' + (r.pr ? ' in ' + r.pr + ' lot(s)' : '') : '');
-if (it.cl !== curC) { curC = it.cl; html += grpRow(curC, rows, nc); }
+if (it.cl !== curC) { html += (curC === null ? '' : '<tr class="sv-gap"><td colspan="' + nc + '"></td></tr>'); curC = it.cl; html += grpRow(curC, rows, nc); }
 var first = '<td class="c-code">' + esc(it.c) + '</td><td class="c-name" title="' + esc(it.bn ? 'Brand: ' + it.bn : '') + '">' + esc(it.n) + '</td>' +
 '<td class="c-unit' + (it.nf ? ' nf' : '') + '">' + esc(it.u) + (it.nf ? ' *' : '') + '</td>';
 if (!LOT) {
-html += '<tr class="child-row' + (r.off ? ' cost-off' : '') + (r.po || r.pr ? ' price-off' : '') + hid + '" data-c="' + esc(curC) + '" title="' + esc(tip) + '">' + first +
-'<td class="num' + (r.b < 0 ? ' neg' : '') + '">' + qb(r.b / f, it) + '</td>' +
-'<td class="c-cost">' + fc(ucost(r.b, r.v, it)) + '</td>' + sp + '<td class="c-val">' + fm(r.v) + '</td></tr>';
+var uc = r.z ? X.cz(it) : ucost(r.b, r.v, it);
+html += '<tr class="child-row' + (r.z ? ' sv-zr' : '') + (r.off ? ' cost-off' : '') + (r.po || r.pr ? ' price-off' : '') + hid + '" data-c="' + esc(curC) + '" title="' + esc(tip) + '">' + first +
+(XH ? X.td(it, qb) + X.td2(it) : '<td class="num' + (r.b < 0 ? ' neg' : '') + '">' + qb(r.b / f, it) + '</td>') +
+'<td class="c-cost">' + (r.z && !uc ? DASH : fc(uc)) + '</td>' + sp + (XH ? X.mg(it, uc) : '<td class="c-val">' + fm(r.v) + '</td>') + '</tr>';
 return;
 }
 r.lots.forEach(function (l, n) {
@@ -278,11 +284,11 @@ html += '<tr class="child-row lot-sum' + hid + '" data-c="' + esc(curC) + '">' +
 '<td class="c-cost">' + fc(ucost(r.b, r.v, it)) + '</td>' + sp + '<td class="c-val c-tot">' + fm(r.v) + '</td></tr>';
 }
 });
-if (R.resN) {
+if (R.resN && !XH) {
 html += '<tr class="sv-res"><td colspan="' + (nc - 1) + '">Zero-quantity residue <span class="n">' + R.resN + ' lots</span> ' + DASH +
 ' value still carried by lots at zero quantity (system cost script); not on hand, part of the total</td><td class="c-val">' + fm(R.resV) + '</td></tr>';
 }
-html += '<tr class="sv-total"><td colspan="' + (nc - 1) + '">TOTAL ' + esc(scopeTxt()) + SEP + rows.length + ' items' + SEP + R.lots + ' lots' +
+if (!XH) html += '<tr class="sv-total"><td colspan="' + (nc - 1) + '">TOTAL ' + esc(scopeTxt()) + SEP + rows.length + ' items' + SEP + R.lots + ' lots' +
 (R.resN ? SEP + 'on hand ' + fm((LOT ? R.vLots : R.vItems) - R.resV) + ' + residue ' + fm(R.resV) : '') + '</td><td class="c-val">' + fm(LOT ? R.vLots : R.vItems) + '</td></tr>';
 tBody.innerHTML = html;
 Array.prototype.forEach.call(tBody.querySelectorAll('tr.grp-row'), function (tr) {
@@ -368,7 +374,9 @@ apex.server.process('STVAL_AJAX', { x01: 'bal', x02: date }, {
 success: function (d) {
 busy = false; fDate.disabled = false;
 if (!d || d.err || d.error) { alert((d && (d.err || d.error)) || 'Could not load the stock value.'); return; }
-LD = { date: date, rows: d.rows }; glOff = !!d.lim; loaded = true; render();
+LD = { date: date, rows: d.rows }; glOff = !!d.lim; loaded = true;
+if (X) X.set(STORES, render);
+render();
 },
 error: function () { busy = false; fDate.disabled = false; alert('Could not load the stock value. Make sure the STVAL_AJAX process exists.'); }
 });
@@ -466,14 +474,14 @@ var R = build(typeStores()), lines = [], headRow, widths, tot = LOT ? R.vLots : 
 if (!R.rows.length) { alert('Nothing to export for this selection.'); return; }
 function ck(off, po) { return off ? 'cost issue' : (po ? 'cost above price' : ''); }
 R.rows.forEach(function (r) {
-var it = r.it, f = it.f || 1, p = it.sp > 0 ? [it.sp, 6] : ['', 0];
-if (!LOT) { lines.push([[CLN[it.cl] || it.cl, 0], [it.c, 3], [it.n, 0], [it.u, 0], [r.b / f, 2], [ucost(r.b, r.v, it), 6], p, [r.v, 5], [ck(r.off, r.po || r.pr), 0]]); return; }
+var it = r.it, f = it.f || 1, p = it.sp > 0 ? [it.sp, 6] : ['', 0], uc = r.z ? X.cz(it) : ucost(r.b, r.v, it);
+if (!LOT) { lines.push([[CLN[it.cl] || it.cl, 0], [it.c, 3], [it.n, 0], [it.u, 0]].concat(X ? X.xl(it).concat(X.xl2(it)) : [[r.b / f, 2]], [[uc, 6], p], X ? X.xm(it, uc) : [], [[r.v, 5], [ck(r.off, r.po || r.pr), 0]])); return; }
 r.lots.forEach(function (l) {
 lines.push([[CLN[it.cl] || it.cl, 0], [it.c, 3], [it.n, 0], [it.u, 0], [l.lot || '', 3], [l.exp ? dmy(l.exp) : '', 3], [l.b / f, 2], [ucost(l.b, l.v, it), 6], p, [l.v, 5], [ck(l.off, l.po), 0]]);
 });
 });
 headRow = LOT ? ['CLASS', 'ITEM CODE', 'DESCRIPTION', 'UNIT', 'LOT', 'EXPIRY', 'QUANTITY', 'UNIT COST', 'SALE PRICE', 'VALUE', 'CHECK']
-: ['CLASS', 'ITEM CODE', 'DESCRIPTION', 'UNIT', 'QUANTITY', 'UNIT COST', 'SALE PRICE', 'VALUE', 'CHECK'];
+: ['CLASS', 'ITEM CODE', 'DESCRIPTION', 'UNIT'].concat(X ? X.xh.concat(X.xh2) : ['QUANTITY'], ['UNIT COST', 'SALE PRICE'], X ? [X.xh3] : [], ['VALUE', 'CHECK']);
 if (R.resN) {
 var rl = [['', 0], ['', 3], ['Zero-quantity residue (' + R.resN + ' lots)', 0]]; while (rl.length < headRow.length - 2) rl.push(['', 0]); rl.push([R.resV, 5]); rl.push(['', 0]);
 lines.push(rl);

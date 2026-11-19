@@ -23,7 +23,7 @@ const CLS = {};
 D.classes.forEach(c => { CLS[c[0]] = { c: c[0], n: c[1], a: c[2], k: c[3] }; });
 let cls = '', items = [], byCode = {}, edits = {}, draft = null, dirty = false;
 let q = '', show = 'ALL', view = 'EDIT', stack = [], batches = [], bsel = null, blines = null;
-let sortK = 'code', sortD = 1, busy = false, loadedAt = '';
+let sortK = 'code', sortD = 1, busy = false, loadedAt = '', hc = 0;
 function clsName(c) { const x = CLS[c]; return x ? (ar() ? x.a : x.n) : c; }
 function nm(it) { return it.n || it.a; }
 function defU(it) { for (let i = 0; i < it.u.length; i++) { if (it.u[i][4] === 1) return it.u[i]; } return it.u[0]; }
@@ -52,7 +52,7 @@ loader(true, 'Loading the class live from Co....');
 $('tableBody').innerHTML = '';
 call({ x01: 'items', x02: c }, d => {
 loader(false);
-items = (d.rows || []).map(r => ({ g: r[0], c: r[1], n: r[2], a: r[3], k: r[4], u: r[5] || [] })).filter(it => it.u.length);
+items = (d.rows || []).map(r => ({ g: r[0], c: r[1], n: r[2], a: r[3], k: r[4], u: r[5] || [], b: r[6] || 0 })).filter(it => it.u.length);
 items.forEach(it => { byCode[it.c] = it; });
 if (d.draft) {
 draft = { no: d.draft.no, saved: d.draft.saved, msg: d.draft.msg };
@@ -88,9 +88,10 @@ function rowsOf(sh) {
 const s = sh || show, qq = q.toLowerCase(), out = [];
 items.forEach(it => {
 if (qq && it.c.toLowerCase().indexOf(qq) === -1 && String(nm(it)).toLowerCase().indexOf(qq) === -1) return;
+if (hc && it.k == null) return;
 const d = defU(it), cur = d[3], e = edits[it.c], np = e ? e[0] : null, cost = it.k == null ? null : it.k * d[2];
 const pr = np || cur, mg = cost != null && pr > 0 ? (pr - cost) / pr * 100 : null;
-const r = { it: it, code: it.c, name: nm(it), unit: d[1], fac: d[2], cur: cur, np: np, chg: np && cur ? (np - cur) / cur * 100 : null,
+const r = { it: it, code: it.c, name: nm(it), unit: d[1], fac: d[2], bal: it.b / d[2], cur: cur, np: np, chg: np && cur ? (np - cur) / cur * 100 : null,
 cost: SEE ? cost : null, prof: SEE && cost != null && pr ? pr - cost : null, mg: SEE ? mg : null, off: offUnits(it) };
 if (s === 'EDITED' && !np) return;
 if (s === 'BELOW' && !(r.cost != null && pr < r.cost)) return;
@@ -108,18 +109,19 @@ if (SEE) t.push(['BELOW', 'Below cost'], ['LOW', 'Margin under 15%']);
 t.push(['FIX', 'Unit price errors']);
 bar.innerHTML = t.map(x => '<button type="button" class="lvl-btn' + (x[0] === show ? ' active' : '') + '" data-s="' + x[0] + '">' + T(x[1])
 + (cls ? '<span class="n">' + rowsOf(x[0]).length + '</span>' : '') + '</button>').join('')
-;
++ (SEE ? '<button type="button" class="lvl-btn pa-hc' + (hc ? ' active' : '') + '">' + T('With cost only') + '</button>' : '');
 bar.querySelectorAll('.lvl-btn').forEach(b => b.addEventListener('click', () => {
 const s = b.getAttribute('data-s');
-show = s; render();
+if (s) show = s; else hc = !hc;
+render();
 }));
 }
 function renderEdit() {
 const rows = rowsOf();
 $('tableTitleText').textContent = cls ? T('Prices') + ' - ' + clsName(cls) : T('Price adjustment');
-$('tableSub').innerHTML = cls ? rows.length + ' ' + T('items') + ' &middot; ' + T('new price on the default unit, the other units follow their factor (up to 4 decimals)')
+$('tableSub').innerHTML = cls ? rows.length + ' ' + T('items')
 + (loadedAt ? ' &middot; ' + T('loaded') + ' ' + loadedAt : '') : T('Choose a class to load its items');
-const cols = [['code', 'Code', 'c-code'], ['name', 'Item', ''], ['unit', 'Unit', 'c-unit'], ['cur', 'Current price', 'num'], ['np', 'New price', 'num'], ['chg', 'Change', 'num']];
+const cols = [['code', 'Code', 'c-code'], ['name', 'Item', ''], ['unit', 'Unit', 'c-unit'], ['bal', 'Balance', 'num'], ['cur', 'Current price', 'num'], ['np', 'New price', 'num'], ['chg', 'Change', 'num']];
 if (SEE) cols.push(['cost', 'Avg cost', 'num cost'], ['prof', 'Profit', 'num cost'], ['mg', 'Margin % of new', 'num cost']);
 $('tableHead').innerHTML = '<tr>' + cols.map(c => '<th class="' + c[2] + (sortK === c[0] ? ' sorted' + (sortD === 1 ? ' asc' : '') : '') + '" data-k="' + c[0] + '">' + T(c[1]) + '</th>').join('') + '</tr>';
 if (!cls) { $('tableBody').innerHTML = '<tr><td class="pa-empty" colspan="' + cols.length + '">' + T('Choose a class to load its items (prices and cost are read live)') + '</td></tr>'; return; }
@@ -135,6 +137,7 @@ const pr = r.np || r.cur;
 body += '<tr class="' + (r.np ? 'edited' : '') + '"><td class="code">' + esc(r.code) + '</td><td class="nm">' + esc(r.name)
 + (r.off ? '<span class="flag fix" title="' + esc(T('unit prices are not the base price x factor; approval rewrites them')) + '">' + T('units fixed on approval') + '</span>' : '') + '</td>'
 + '<td>' + esc(r.unit) + '</td>'
++ '<td class="num"><a class="pa-bal" data-c="' + esc(r.code) + '">' + window.paQ(r.bal) + '</a></td>'
 + '<td class="num">' + (r.cur == null ? '<span class="dash">&mdash;</span>' : fx(r.cur)) + '</td>'
 + '<td class="num"><input class="pa-box np" data-c="' + esc(r.code) + '" value="' + (r.np ? px(r.np) : '') + '" placeholder="' + (r.cur == null ? '' : px(r.cur)) + '" inputmode="decimal"></td>'
 + '<td class="num">' + (r.chg == null ? (r.np ? '<span class="chg eq">' + T('new') + '</span>' : '<span class="dash">&mdash;</span>') : '<span class="chg ' + (Math.abs(r.chg) < 0.05 ? 'eq' : (r.chg > 0 ? 'up' : 'dn')) + '">' + fp(r.chg) + '</span>') + '</td>';
@@ -382,7 +385,7 @@ call({ x01: 'lines', x02: no }, l => { blines = l; render(); });
 if (cls) {
 const keep = cls;
 call({ x01: 'items', x02: keep }, x => {
-items = (x.rows || []).map(r => ({ g: r[0], c: r[1], n: r[2], a: r[3], k: r[4], u: r[5] || [] })).filter(it => it.u.length);
+items = (x.rows || []).map(r => ({ g: r[0], c: r[1], n: r[2], a: r[3], k: r[4], u: r[5] || [], b: r[6] || 0 })).filter(it => it.u.length);
 byCode = {}; items.forEach(it => { byCode[it.c] = it; });
 edits = {}; draft = null; dirty = false;
 if (x.draft) { draft = { no: x.draft.no, saved: x.draft.saved }; for (const k in x.draft.lines) { if (byCode[k]) edits[k] = x.draft.lines[k]; } }

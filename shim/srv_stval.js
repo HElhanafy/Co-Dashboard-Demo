@@ -41,6 +41,24 @@
             var g = H.sk.gl(d);
             return { d: d, rows: [['110501', g[0], g[1]]], n: 1, asof: H.asOf, live: monthStart(H.sk.iso(), 0) };
         }
+        if (p.x01 === 'ext') {
+            // item columns beside the stock (19/11/2026): open purchase orders (required / at customs, the POARR rule) and the last receipt price
+            var po = {}, lp = {}, G = {}, today = H.sk.iso(), t30 = new Date(new Date(today).getTime() - 30 * 864e5).toISOString().slice(0, 10), open = {};
+            D.po.forEach(function (o) { if (o[8] !== 'C') open[o[0]] = o[7] === 'USD' && o[3] < today && o[3] >= t30 ? 2 : 1; });
+            D.poL.forEach(function (l) {
+                var q = l[2] - l[4], k = open[l[0]];
+                if (!k || !(q > 0)) return;
+                po[l[1]] = po[l[1]] || [l[1], 0, 0];
+                po[l[1]][k] += q;
+            });
+            D.grn.forEach(function (g) { G[g[0]] = g; });
+            D.grnL.forEach(function (l) {
+                var g = G[l[0]] || [], d = /^\d{4}-\d{2}-\d{2}/.test(String(g[2])) ? g[2] : '';
+                if (l[5] > 0 && (!lp[l[1]] || d >= lp[l[1]][2])) lp[l[1]] = [l[1], l[5], d];
+            });
+            return { po: Object.keys(po).map(function (k) { return po[k]; }), lp: Object.keys(lp).map(function (k) { return lp[k]; }),
+                     zi: D.items.filter(function (i) { return i[7]; }).map(function (i) { return [i[0], i[6] || null]; }) };
+        }
         return { err: 'unknown' };
     };
 

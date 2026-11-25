@@ -24,25 +24,25 @@
     var SYSTEM = [{ code: 'ADMIN', name: 'Demo Admin' }];
     for (var i = 1; i <= 12; i++) SYSTEM.push({ code: 'U' + (i < 10 ? '0' : '') + i, name: 'User ' + (i < 10 ? '0' : '') + i });
 
-    function u(code, role, groups, reps, cost, all, refr, created) {
+    function u(code, role, groups, reps, cost, all, refr, created, tp) {
         return { code: code, name: SYSTEM.filter(function (s) { return s.code === code; })[0].name, role: role, groups: groups,
-            seeCost: cost, allReports: all, canRefresh: refr, created: created, reports: all === 'Y' ? inAll().sort().join(',') : names(reps) };
+            userType: tp || null, seeEntry: cost, nameAr: code === 'ADMIN' ? '\u0645\u062f\u064a\u0631 \u0627\u0644\u0639\u0631\u0636' : '\u0645\u0633\u062a\u062e\u062f\u0645 ' + code.slice(1), seeCost: cost, allReports: all, canRefresh: refr, created: created, reports: all === 'Y' ? inAll().sort().join(',') : names(reps) };
     }
     function seed() {
         return [
-            u('ADMIN', 'Admin', '', [], 'Y', 'N', 'Y', '01/01/2025'),
-            u('U01', 'Normal', '0', [], 'Y', 'Y', 'Y', '05/01/2025'),
-            u('U02', 'Normal', '0,1,2,3', ['TB', 'FS', 'CUSTST', 'RECEIVABLES', 'SUPST', 'SUPAY', 'BANKST', 'CHEQUES'], 'Y', 'N', 'Y', '12/01/2025'),
-            u('U03', 'Normal', '1', ['SALES', 'PROFIT', 'TARGET', 'SMCARD', 'CUSTST', 'RECEIVABLES', 'COLLECTION'], 'N', 'N', 'N', '03/02/2025'),
-            u('U04', 'Normal', '2', ['SALES', 'TARGET', 'SMCARD', 'RECEIVABLES', 'COLLECTION'], 'N', 'N', 'N', '17/03/2025'),
-            u('U05', 'Normal', '3', ['SALES', 'TARGET', 'SMCARD', 'CUSTST'], 'N', 'N', 'N', '08/05/2025'),
-            u('U06', 'Normal', '1,2', ['STOCK', 'EXPIRY', 'MOVE', 'ITCARD', 'STVAL', 'PRICES', 'POARR'], 'Y', 'N', 'Y', '21/07/2025'),
-            u('U07', 'Normal', '3', ['STOCK', 'EXPIRY', 'ITCARD', 'PRICES'], 'N', 'N', 'N', '14/01/2026'),
+            u('ADMIN', 'Admin', '', [], 'Y', 'N', 'Y', '01/01/2025', 'O'),
+            u('U01', 'Normal', '0', [], 'Y', 'Y', 'Y', '05/01/2025', 'O'),
+            u('U02', 'Normal', '0,1,2,3', ['TB', 'FS', 'CUSTST', 'RECEIVABLES', 'SUPST', 'SUPAY', 'BANKST', 'CHEQUES'], 'Y', 'N', 'Y', '12/01/2025', 'O'),
+            u('U03', 'Normal', '1', ['SALES', 'PROFIT', 'TARGET', 'SMCARD', 'CUSTST', 'RECEIVABLES', 'COLLECTION'], 'N', 'N', 'N', '03/02/2025', 'S'),
+            u('U04', 'Normal', '2', ['SALES', 'TARGET', 'SMCARD', 'RECEIVABLES', 'COLLECTION'], 'N', 'N', 'N', '17/03/2025', 'S'),
+            u('U05', 'Normal', '3', ['SALES', 'TARGET', 'SMCARD', 'CUSTST'], 'N', 'N', 'N', '08/05/2025', 'S'),
+            u('U06', 'Normal', '1,2', ['STOCK', 'EXPIRY', 'MOVE', 'ITCARD', 'STVAL', 'PRICES', 'POARR'], 'Y', 'N', 'Y', '21/07/2025', 'W'),
+            u('U07', 'Normal', '3', ['STOCK', 'EXPIRY', 'ITCARD', 'PRICES'], 'N', 'N', 'N', '14/01/2026', 'W'),
             u('U08', 'Admin', '', [], 'Y', 'N', 'Y', '02/06/2026')
         ];
     }
     function load() {
-        try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.length && s[0].code) return s; } catch (e) { }
+        try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.length && s[0].code && s[0].nameAr) return s; } catch (e) { }
         return seed();
     }
     var USERS = load();
@@ -82,6 +82,9 @@
         var i = find(code), sys = SYSTEM.filter(function (s) { return s.code === code; })[0];
         var o = i >= 0 ? USERS[i] : { code: code, name: sys ? sys.name : code, created: today() };
         o.role = role; o.groups = groups.join(','); o.seeCost = yn(p.x06); o.allReports = all; o.canRefresh = yn(p.x08); o.reports = reps.join(',');
+        if (/^[OWS]$/.test(String(p.x09 || ''))) o.userType = p.x09;   // x09 type, x10 see entries: kept when not sent (25/11/2026)
+        if (p.x10 === 'Y' || p.x10 === 'N') o.seeEntry = p.x10;
+        if (!o.nameAr) o.nameAr = o.name; if (!o.seeEntry) o.seeEntry = 'N';
         if (i < 0) USERS.push(o);
         persist();   // the password (x02) is not stored in the demo
         return { status: 'success', reports: o.reports };

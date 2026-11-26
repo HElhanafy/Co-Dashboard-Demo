@@ -205,15 +205,20 @@ function resetDrill() {
 drillDiv = null; drillArea = null; drillSup = null; drillSupName = ''; drillSman = null; drillSmanName = ''; drillCust = null; drillCustName = '';
 sub = ''; stack = [];
 }
-function drillInto(view, k, n) {
-stack.push(snap());
-if (view === 'DIV') { drillDiv = k; sub = 'AREA'; }
-else if (view === 'AREA') { drillArea = k; sub = 'SUP'; }
-else if (view === 'SUP') {
+function openSup(k, n) {
 drillSup = k; drillSupName = n; sub = 'SMAN';
 const one = group(scopeOf(m0).list, 's', true);
 if (one.length === 1) { drillSman = one[0].key; drillSmanName = one[0].name; sub = 'CUST'; }
 }
+function drillInto(view, k, n) {
+stack.push(snap());
+if (view === 'DIV') { drillDiv = k; sub = 'AREA'; }
+else if (view === 'AREA') {
+drillArea = k; sub = 'SUP';
+const sp = group(scopeOf(m0).list, 'sup', true);
+if (sp.length === 1) openSup(sp[0].key, sp[0].name);
+}
+else if (view === 'SUP') openSup(k, n);
 else if (view === 'SMAN') { drillSman = k; drillSmanName = n; sub = 'CUST'; }
 else { drillCust = k; drillCustName = n; sub = 'TREND'; }
 sortKey = 'ov'; sortDir = -1;

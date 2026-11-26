@@ -187,15 +187,20 @@ invOd = !invOd;
 invOdBtn.classList.toggle('on', invOd);
 render();
 });
-function drillInto(view, k, n) {
-stack.push(snap());
-if (view === 'DIV') { drillDiv = k; sub = 'AREA'; }
-else if (view === 'AREA') { drillArea = k; sub = 'SUP'; }
-else if (view === 'SUP') {
+function openSup(k, n) {
 drillSup = k; drillSupName = n; sub = 'SMAN';
 const one = build('s', scRows(), scColl);
 if (one.length === 1) { drillSman = one[0]._dk; drillSmanName = one[0].name; }
 }
+function drillInto(view, k, n) {
+stack.push(snap());
+if (view === 'DIV') { drillDiv = k; sub = 'AREA'; }
+else if (view === 'AREA') {
+drillArea = k; sub = 'SUP';
+const sp = build('sup', scRows(), scColl);
+if (sp.length === 1) openSup(sp[0]._dk, sp[0].name);
+}
+else if (view === 'SUP') openSup(k, n);
 else if (view === 'SMAN') { drillSman = k; drillSmanName = n; }
 else { drillCust = k; drillCustName = n; drillRc = view === 'RTN'; }
 render();

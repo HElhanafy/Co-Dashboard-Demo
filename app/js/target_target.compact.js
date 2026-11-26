@@ -95,7 +95,17 @@ function periodKeys() {
 const mr = monthRange();
 return { from: yearSel.value + '-' + MONTHS[mr.lo], to: yearSel.value + '-' + MONTHS[mr.hi] };
 }
-let scope = {};
+const BASE = {};
+(function () {
+const ps = {}; let np = 0, gov = DATA.reps.length > 0;
+DATA.reps.forEach(x => { if (!ps[x.s]) { ps[x.s] = 1; np++; } if (REP_DEPT[String(x.c)] !== '3001') gov = false; });
+if (np === 1) {
+BASE.sup = DATA.reps[0].s;
+if (DATA.reps.length === 1) BASE.rep = String(DATA.reps[0].c);
+if (gov) BASE.sec = 'G';
+}
+})();
+let scope = cloneScope(BASE);
 let currentLevel = 'SECTOR';
 let drillStack = [];
 let sortKey = 'total', sortDir = -1;
@@ -113,13 +123,30 @@ function grossAt(level) {
 if (scope.sec === 'G' || level === 'SECTOR' || level === 'DEPT' || level === 'AREA') return true;
 return level === 'CLASS' && !scope.sup && !scope.rep;
 }
+const nOf = level => build(level).length;
 function tabsFor(s) {
 if (s.rep)  return ['CLASS'];
 if (s.sec === 'G') return ['REP'];
-if (s.sup)  return ['REP', 'CLASS'];       // Salesman appears only inside a supervisor
-if (s.area) return ['SUP', 'CLASS'];
-if (s.dept) return ['AREA', 'SUP', 'CLASS'];
-return s.sec ? ['DEPT'] : ['SECTOR'];
+if (s.sup)  return ['REP', 'CLASS'];       // the codes of one person (his divisions)
+if (!s.sec && nOf('SECTOR') > 1) return ['SECTOR'];
+const nd = !s.dept && nOf('DEPT') > 1, na = nOf('AREA') > 1, t = [];
+if (nd && na) return ['DEPT'];             // above several areas the division comes first
+if (nd) t.push('DEPT');
+if (na) t.push('AREA');
+t.push('SUP', 'CLASS');
+return t;
+}
+function home() {
+const t = tabsFor(scope);
+if (t.length === 1 || t[0] === 'REP') return t[0];
+return 'SUP';
+}
+function repNames(list) {
+if (currentLevel !== 'REP' || !scope.sup || scope.sec === 'G') return list;
+const seen = {};
+list.forEach(r => { const d = REP_DEPT[r.code]; seen[d] = (seen[d] || 0) + 1; });
+list.forEach(r => { const d = REP_DEPT[r.code]; if (DEPT_NAME[d] && seen[d] === 1) r.name = String(DEPT_NAME[d]).toUpperCase(); });
+return list;
 }
 function cloneScope(s) { const o = {}; for (const k in s) o[k] = s[k]; return o; }
 function pushState() { drillStack.push({ level: currentLevel, scope: cloneScope(scope) }); }
@@ -132,6 +159,7 @@ render();
 }
 function renderTabs() {
 const tabs = tabsFor(scope);
+if (idxOf(tabs, currentLevel) < 0) currentLevel = home();   // a period change can leave the open capsule without rows of its own
 const bar = document.getElementById('levelTabs');
 const flt = showFlt();
 bar.style.display = tabs.length > 1 || flt ? '' : 'none';
@@ -172,11 +200,11 @@ return p.map((x, i) =>
 function drillInto(level, code, name) {
 pushState();
 if (level === 'SECTOR') {
-scope.sec = code; scope.secName = String(name).toUpperCase(); currentLevel = code === 'G' ? 'REP' : 'DEPT';
+scope.sec = code; scope.secName = String(name).toUpperCase(); currentLevel = home();
 } else if (level === 'DEPT') {
-scope.dept = code; scope.deptName = String(name).toUpperCase(); currentLevel = 'AREA';
+scope.dept = code; scope.deptName = String(name).toUpperCase(); currentLevel = home();
 } else if (level === 'AREA') {
-scope.area = code; scope.areaName = name; currentLevel = 'SUP';
+scope.area = code; scope.areaName = name; currentLevel = home();
 } else if (level === 'SUP') {
 scope.sup = code; scope.supName = name; currentLevel = 'REP';
 const one = build('REP');
@@ -297,15 +325,15 @@ return '<div class="kpi sc ' + cls + '"><div class="sc-top">' + ring(p) + '<div 
 }
 function paintKpis() {
 const box = document.getElementById('kpiContainer');
-const strip = !scope.sec ? '' :
+const strip = !crumbParts().length ? '' :
 '<div class="kpi k-cust"><span class="label">Current Scope</span><span class="scope-path">' + crumbHtml() + '</span>' +
 '<span class="scope-note">Figures below reflect this scope</span></div>';
-if (!scope.sec || (scope.sec === 'P' && !scope.dept)) {
+if ((!scope.sec || (scope.sec === 'P' && !scope.dept)) && !scope.sup && !scope.rep) {
 const lv = scope.sec ? 'DEPT' : 'SECTOR', rows = build(lv), t = totalOf(rows), m = {}, none = metrics('', '', {}, true);
 rows.forEach(r => { m[r.code] = r; });
 box.className = 'kpi-row kr3';
 box.innerHTML = strip + (scope.sec
-? wholeCard('k-fcst', SEC_NAME.P, t) + wholeCard('k-act', DEPT_NAME['1001'], m['1001'] || none) + wholeCard('k-ptgt', DEPT_NAME['2001'], m['2001'] || none)
+? wholeCard('k-fcst', scope.secName ? SEC_NAME.P : 'Total', t) + wholeCard('k-act', DEPT_NAME['1001'], m['1001'] || none) + wholeCard('k-ptgt', DEPT_NAME['2001'], m['2001'] || none)
 : wholeCard('k-fcst', 'Company', t) + wholeCard('k-act', SEC_NAME.P, m.P || none) + wholeCard('k-ptgt', SEC_NAME.G, m.G || none));
 return;
 }
@@ -477,16 +505,16 @@ warn.style.display = 'none';
 }
 paintKpis();
 drawChart();
-drawFlat(fltRows(build(currentLevel)), currentLevel);
+drawFlat(repNames(fltRows(build(currentLevel))), currentLevel);
 }
 [yearSel, mFrom, mTo].forEach(el => el.addEventListener('change', render));
 document.getElementById('backBtn').addEventListener('click', goBack);
 document.getElementById('resetBtn').addEventListener('click', () => {
-scope = {}; drillStack = [];
+scope = cloneScope(BASE); drillStack = [];
 yearSel.value = years[years.length - 1];
 mFrom.value = '01';
 mTo.value = MONTHS[new Date().getMonth()];
-currentLevel = 'SECTOR';
+currentLevel = home();
 resetSort();
 render();
 });
@@ -551,6 +579,11 @@ line.textContent = DATA.archivedThru
 ? 'Archived thru ' + DATA.archivedThru + ' - current month live'
 : 'Live data';
 })();
+if (!BASE.sec && !BASE.sup) {
+const s1 = build('SECTOR');
+if (s1.length === 1) { BASE.sec = s1[0].code; scope.sec = BASE.sec; }
+}
+currentLevel = home();
 render();
 }
 initTargetDashboard();

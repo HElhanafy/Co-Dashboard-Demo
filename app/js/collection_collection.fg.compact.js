@@ -125,11 +125,10 @@ function esc(s) { return String(s === null || s === undefined ? '' : s).replace(
 if (!cards) { window.print(); return; }
 document.title = o.title || document.title;
 tb.id = 'svPTitle';
-tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + SEP + esc(o.type) + '</div>' +
-'<div class="pt-s">Till ' + esc(o.date) + ' (inclusive)' + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
-(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') + ' &nbsp;&middot;&nbsp; Values in SAR at cost (system cost script, all lots incl. zero-quantity residue)' +
-' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>' +
-'<div class="pt-c">The first box is the total of ' + esc(o.scope) + ' at this date (Items = Lots); the accounts box, when shown, compares the ledger accounts 1103 with the inventory module at the same date (company, all warehouses); the table lists the same value by class and ' + (o.view === 'Lots' ? 'lot' : 'item') + '.</div>';
+tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + '</div>' +
+'<div class="pt-s">Till ' + esc(o.date) + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
+(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') +
+' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>';
 cards.parentNode.insertBefore(tb, cards);
 document.body.classList.add('print-mode-table'); document.body.classList.add('sv-pdf');
 var back = function () {
@@ -151,15 +150,15 @@ window.addEventListener('beforeprint', function () {
 var T = window.jmT || function (s) { return s; }, wrap = document.querySelector('.wrap'), sep = '<span class="pf-sep">|</span>',
 th = document.querySelector('#printTablePanel .print-title-row th'), pf = document.getElementById('printFilters'),
 table = document.body.className.indexOf('print-mode-table') !== -1, parts = th ? th.textContent.split(' | ') : [],
-seg = pf ? pf.innerHTML.split(sep) : [], sb = document.getElementById('scopeBox'), box, i, rows, k, H;
+seg = pf ? pf.innerHTML.split(sep) : [], sb = document.getElementById('scopeBox'), h1 = document.querySelector('.dash-header h1'), box, i, rows, k, H;
 if (!wrap) { return; }
-for (i = seg.length - 1; i >= 0; i--) { if (seg[i].indexOf('pf-x') !== -1) { seg.splice(i, 1); } }
+for (i = seg.length - 1; i >= 0; i--) { if (seg[i].indexOf('pf-x') !== -1 && (table || seg[i].indexOf('View:') === -1)) { seg.splice(i, 1); } }
 box = document.getElementById('jmPrintHead');
 if (!box) { box = document.createElement('div'); box.id = 'jmPrintHead'; wrap.insertBefore(box, wrap.firstChild); }
 box.innerHTML = '<div class="ph-top"><b class="ph-co"></b><span class="ph-at"></span></div><div class="ph-title"></div><div class="ph-meta">' + seg.join(sep) + '</div>';
 box.querySelector('.ph-co').textContent = T('Co. Dashboard');
 box.querySelector('.ph-at').textContent = T(parts[2] || '') + (parts[3] ? '  |  ' + T(parts[3]) : '');
-box.querySelector('.ph-title').textContent = T(parts[1] || '');
+box.querySelector('.ph-title').textContent = !table && h1 ? h1.textContent : T((parts[1] || '').replace(/^.*? - /, ''));
 box = document.getElementById('cpFitCss');
 if (!box) { box = document.createElement('style'); box.id = 'cpFitCss'; }
 document.body.appendChild(box);

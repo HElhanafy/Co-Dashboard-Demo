@@ -147,7 +147,13 @@ v += row.mv[col.members[i]] || 0;
 }
 return v;
 }
-let scope = {};
+const NAV = window.salesNav, BASE = {};
+if (NAV) {
+const ps = {}; let np = 0;
+D.reps.forEach(x => { if (!ps[x.s]) { ps[x.s] = 1; np++; } });
+if (np === 1) { BASE.sup = D.reps[0].s; if (D.reps.length === 1) BASE.rep = String(D.reps[0].c); }
+}
+let scope = cloneScope(BASE);
 let currentLevel = 'SECTOR';
 let drillStack = [];
 let sortKey = 'sales', sortDir = -1;
@@ -167,7 +173,16 @@ SALESMAN: { f: 'rep',  n: REP_NAME },
 CLASS:    { f: 'cls',  n: CLASS_NAME }
 };
 const UPPER_LEVELS = { SECTOR: 1, DEPT: 1 };
+function nOf(level) { return aggregateLocal(level).length; }
+function home() { return NAV ? NAV.first(tabScope(), nOf) : 'SECTOR'; }
+function clsDept() {
+if (!NAV || scope.cust) return '';
+if (scope.dept) return scope.dept;
+const d = aggregateLocal('DEPT');
+return d.length === 1 ? d[0].code : '';
+}
 function tabsFor(s) {
+if (NAV) { const k = scope; scope = s; const t = NAV.tabs(s, nOf); scope = k; return t; }
 if (s.cust) return ['CLASS'];
 if (s.rep)  return ['CLASS', 'CUSTOMER'];
 if (s.sup)  return ['SALESMAN', 'CLASS'];
@@ -197,6 +212,7 @@ render();
 }
 function renderTabs() {
 const tabs = tabsFor(tabScope());
+if (NAV && currentLevel !== 'ITEM' && idxOf(tabs, currentLevel) < 0) currentLevel = home();
 const eff = currentLevel === 'ITEM' ? 'CLASS' : currentLevel;
 const bar = document.getElementById('levelTabs');
 bar.innerHTML = tabs.map(t =>
@@ -472,6 +488,7 @@ currentLevel = 'CLASS';           // classes bought by this customer (remote)
 scope.cls = code; scope.clsName = name;
 currentLevel = 'ITEM';            // items load only on class click
 }
+if (NAV && level !== 'CLASS' && level !== 'CUSTOMER') currentLevel = home();
 resetSort();
 render();
 }
@@ -479,6 +496,8 @@ function drawTable(list, level) {
 lastRows = list;
 const isItem = level === 'ITEM';
 const canDrill = level !== 'ITEM';
+const od = level === 'CLASS' ? clsDept() : '', oPer = {};
+let oSales = 0, oN = 0;
 const upper = UPPER_LEVELS[level] === 1;
 const pcols = periodCols();
 const single = pcols.length === 1;   // one month -> no point repeating it
@@ -526,6 +545,8 @@ document.getElementById('tableHead').innerHTML = head;
 pcols.forEach(c => { tPer[c.key] = 0; });
 let body = list.map((r, i) => {
 tSales += r.sales;
+const oth = od && NAV.other(od, r.code);
+if (oth) { oSales += r.sales; oN++; }
 const disp = upper ? String(r.name).toUpperCase() : r.name;
 const nameCell = (isItem && r.code)
 ? '<span style="font-family:var(--font-mono);font-size:11px;opacity:.7;">' +
@@ -536,12 +557,14 @@ if (!single) {
 pcols.forEach(c => {
 const v = r['p_' + c.key];
 tPer[c.key] += v;
+if (oth) oPer[c.key] = (oPer[c.key] || 0) + v;
 cells += '<td class="num per-col' + (v < 0 ? ' neg' : '') + '">' +
 (v ? fmt(v) : '<span class="muted-dash">&mdash;</span>') + '</td>';
 });
 }
 return '<tr class="' + (canDrill ? 'drill-row' : '') + '" data-i="' + i + '">' +
-'<td>' + (canDrill ? '<span class="tw">&#9656;</span> ' : '') + nameCell + '</td>' +
+'<td>' + (canDrill ? '<span class="tw">&#9656;</span> ' : '') + nameCell +
+(oth ? ' <span class="od-tag">' + NAV.tag(od) + '</span>' : '') + '</td>' +
 cells +
 '<td class="num ' + (r.sales < 0 ? 'neg' : '') + '">' + fmt(r.sales) + '</td>' +
 '<td class="num">' + pct(r.share) + '</td></tr>';
@@ -551,14 +574,17 @@ body = '<tr><td colspan="' + cols.length +
 '" style="text-align:center;color:var(--muted);padding:24px;">' +
 'No data for this scope and period</td></tr>';
 }
-let totCells = '';
+let totCells = '', oCells = '';
 if (!single) {
 pcols.forEach(c => {
 totCells += '<td class="num per-col' + (tPer[c.key] < 0 ? ' neg' : '') +
 '">' + fmt(tPer[c.key]) + '</td>';
+oCells += '<td class="num per-col">' + fmt(oPer[c.key] || 0) + '</td>';
 });
 }
-const tot = '<tr class="total-row"><td>TOTAL</td>' + totCells +
+const tot = (oN ? '<tr class="od-row"><td>' + NAV.tag(od) + ' classes</td>' + oCells +
+'<td class="num">' + fmt(oSales) + '</td><td class="num">' + pct(tSales ? oSales / tSales * 100 : 0) + '</td></tr>' : '') +
+'<tr class="total-row"><td>TOTAL</td>' + totCells +
 '<td class="num ' + (tSales < 0 ? 'neg' : '') + '">' + fmt(tSales) + '</td>' +
 '<td class="num">100.0%</td></tr>';
 document.getElementById('tableBody').innerHTML = body + (list.length ? tot : '');
@@ -669,9 +695,7 @@ drawTable(list.filter(r => r.sales !== 0), currentLevel);
 },
 error: function (jq, status, err) {
 loader.style.display = 'block';
-loader.innerHTML = '<strong>Detail data could not be loaded.</strong><br>' +
-'Make sure the Ajax Callback <code>GET_SALES_DETAIL</code> exists. ' +
-'<span style="opacity:.7">(' + (err || status || 'error') + ')</span>';
+loader.innerHTML = '<strong>Detail data could not be loaded.</strong> (' + (err || status || 'error') + ')';
 document.getElementById('tableHead').innerHTML = '';
 document.getElementById('tableBody').innerHTML = '';
 }
@@ -788,13 +812,7 @@ buildPrintFilters();
 renderTabs();
 renderColTabs();
 if (isRemote()) {
-if (typeof apex !== 'undefined' && apex.server) {
 loadRemote();
-} else {
-document.getElementById('tableLoader').style.display = 'block';
-document.getElementById('tableLoader').textContent =
-'Detail levels require the APEX AJAX process.';
-}
 } else {
 document.getElementById('tableLoader').style.display = 'none';
 renderKpisLocal();
@@ -804,14 +822,14 @@ drawTable(aggregateLocal(currentLevel), currentLevel);
 [yearFromSel, yearToSel, fromSel, toSel].forEach(el => el.addEventListener('change', render));
 document.getElementById('backBtn').addEventListener('click', goBack);
 document.getElementById('resetBtn').addEventListener('click', () => {
-scope = {}; drillStack = [];
+scope = cloneScope(BASE); drillStack = [];
 clearCustomerBox();
 const cy = new Date().getFullYear().toString();
 yearFromSel.value = cy; yearToSel.value = cy;
 fromSel.value = MONTHS[0];
 toSel.value = MONTHS[new Date().getMonth()];
 resetSort();
-currentLevel = 'SECTOR';
+currentLevel = home();
 colMode = 'M';
 render();
 });
@@ -853,13 +871,7 @@ file: fileStem() + '.xlsx'
 }
 (function () {
 const box = document.getElementById('exportBox');
-if (!box) return;
-if (window.jmExport) {
-window.jmExport.attach(box, { pdf: printTable, excel: window.salesExcel ? excel : null });
-} else {
-box.innerHTML = '<button type="button" class="btn-print" id="printTableBtn">Print / PDF</button>';
-document.getElementById('printTableBtn').addEventListener('click', printTable);
-}
+if (box && window.jmExport) window.jmExport.attach(box, { pdf: printTable, excel: window.salesExcel ? excel : null });
 })();
 (function () {
 const line = document.getElementById('asOfLine');
@@ -869,6 +881,7 @@ line.textContent = D.archivedThru
 ? 'Archived thru ' + D.archivedThru + ' - current month live'
 : 'Live data - loaded ' + (D.asOf || '');
 })();
+currentLevel = home();
 render();
 }
 initSalesDashboard();

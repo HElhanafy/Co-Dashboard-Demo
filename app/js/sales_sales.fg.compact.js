@@ -125,11 +125,10 @@ function esc(s) { return String(s === null || s === undefined ? '' : s).replace(
 if (!cards) { window.print(); return; }
 document.title = o.title || document.title;
 tb.id = 'svPTitle';
-tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + SEP + esc(o.type) + '</div>' +
-'<div class="pt-s">Till ' + esc(o.date) + ' (inclusive)' + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
-(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') + ' &nbsp;&middot;&nbsp; Values in SAR at cost (system cost script, all lots incl. zero-quantity residue)' +
-' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>' +
-'<div class="pt-c">The first box is the total of ' + esc(o.scope) + ' at this date (Items = Lots); the accounts box, when shown, compares the ledger accounts 1103 with the inventory module at the same date (company, all warehouses); the table lists the same value by class and ' + (o.view === 'Lots' ? 'lot' : 'item') + '.</div>';
+tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + '</div>' +
+'<div class="pt-s">Till ' + esc(o.date) + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
+(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') +
+' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>';
 cards.parentNode.insertBefore(tb, cards);
 document.body.classList.add('print-mode-table'); document.body.classList.add('sv-pdf');
 var back = function () {
@@ -245,6 +244,36 @@ if (!box.textContent || k >= 1 || k < 0.72) { return; }
 box.textContent += '@media print{#printTablePanel{margin-bottom:0 !important}#printTablePanel table{font-size:' + (8.5 * k).toFixed(1) + 'px !important}'
 + '#printTablePanel th,#printTablePanel td{padding:' + (1.5 * k).toFixed(1) + 'px 4px !important;line-height:1.1 !important}}';
 }
+window.salesNav = {
+off: 0,
+tabs: function (s, n) {
+var t = [];
+if (s.cust) { return ['CLASS']; }
+if (s.sup) {
+if (!s.dept && n('DEPT') > 1) { t.push('DEPT'); }
+t.push('CLASS', 'CUSTOMER');
+return t;
+}
+if (!s.sec && n('SECTOR') > 1) { t.push('SECTOR'); }
+if (!s.dept && n('DEPT') > 1) { t.push('DEPT'); }
+if (n('AREA') > 1) { t.push('AREA'); }
+t.push('SUP', 'CLASS');
+return t;
+},
+first: function (s, n) {
+var t = this.tabs(s, n), i, area = 0;
+for (i = 0; i < t.length; i++) { if (t[i] === 'AREA') { area = 1; } }
+if (t[0] === 'SECTOR') { return 'SECTOR'; }
+if (t[0] === 'DEPT' && (s.sup || area)) { return 'DEPT'; }
+return s.sup || s.cust ? 'CLASS' : 'SUP';
+},
+other: function (dept, cls) {
+var c = parseInt(cls, 10);
+if (this.off || !(c > 0)) { return false; }
+return (dept === '2001' && c < 2001) || (dept === '1001' && c >= 2100);
+},
+tag: function (dept) { return dept === '2001' ? 'Medical' : 'Commercial'; }
+};
 window.salesSpark = function (vals) {
 var w = 96, h = 34, mx = 0, mn = 0, i, pts = [], span;
 if (!vals || vals.length < 2) { return ''; }

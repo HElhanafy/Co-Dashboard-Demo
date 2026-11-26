@@ -144,6 +144,7 @@ border: 1px solid var(--grid-line); border-bottom: 1px solid var(--navy-a25); ba
 .um-sw input:checked + .sw { background: var(--navy); }
 .um-sw input:checked + .sw::after { inset-inline-start: 18px; }
 .um-sw.on { border-color: var(--navy); }
+@media (min-width: 1151px) { .um-sws.um-sws5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .um-mods { column-count: 4; column-gap: 12px; }
 .um-mod { break-inside: avoid; margin-bottom: 12px; border: 1px solid var(--box-line); border-radius: var(--box-r); overflow: hidden; background: var(--panel); }
 .um-mod .mh { display: flex; align-items: center; gap: 9px; padding: 8px 12px; background: var(--box-bg); border-bottom: 1px solid var(--box-line); cursor: pointer; font-size: var(--fs-label); font-weight: 700; color: var(--navy); }

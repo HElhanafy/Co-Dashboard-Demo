@@ -1,5 +1,5 @@
 window.umEdit = (function () {
-var C = null, F = null, snap = '', saving = false;
+var C = null, F = null, snap = '', saving = false, CR = ['chCe', 'chCa', 'chCp', 'chTe', 'chTa'];
 var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 var I_USER = '<svg width="30" height="30" ' + SVG + '><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
 function $(id) { return document.getElementById(id); }
@@ -39,11 +39,12 @@ else if (e.key === 'Escape') { if (box.style.display === 'block') { close(); e.s
 function state() {
 var r = [], k;
 for (k in F.reps) { if (F.reps.hasOwnProperty(k)) r.push(k); }
-return JSON.stringify([F.code, F.role, F.tp, $('inPwd').value, F.grp, F.all, F.cost, F.ent, F.refr, r.sort()]);
+return JSON.stringify([F.code, F.role, F.tp, $('inPwd').value, F.grp, F.all, F.cost, F.ent, F.refr, F.cr, r.sort()]);
 }
 function fill(u) {
 F.role = u && u.isAdmin ? 'Admin' : 'Normal'; F.tp = u ? u.tp : '';
 F.grp = u ? u.grpList.slice() : []; F.all = !!(u && u.allReports); F.cost = !!(u && u.seeCost); F.ent = !!(u && u.seeEntry); F.refr = !!(u && u.canRefresh);
+F.cr = (u && /^[YN]{5}$/.test(u.commRights || '')) ? u.commRights : 'NNNNN';
 F.reps = {};
 if (u) u.repUp.forEach(function (x) { F.reps[x] = 1; });
 }
@@ -82,6 +83,7 @@ C.each($('grpChips').querySelectorAll('[data-rm]'), function (b) { b.addEventLis
 C.each($('grpChips').querySelectorAll('[data-df]'), function (b) { b.addEventListener('click', function () { var g = b.getAttribute('data-df'); F.grp.splice(C.idxOf(F.grp, g), 1); F.grp.unshift(g); paint(); }); });
 $('grpHint').textContent = !F.grp.length ? 'No group = no restriction (same as the managers group 0)' : (F.grp.length === 1 ? (F.grp[0] === '0' ? 'Managers group: no restriction' : 'Only the salesmen and customers of this group') : 'The user switches between the groups from the sidebar');
 [['chAll', 'all'], ['chCost', 'cost'], ['chEnt', 'ent'], ['chRefr', 'refr']].forEach(function (p) { $(p[0]).checked = F[p[1]]; $(p[0]).parentNode.classList.toggle('on', F[p[1]]); });
+CR.forEach(function (id, i) { var on = F.cr.charAt(i) === 'Y'; $(id).checked = on; $(id).parentNode.classList.toggle('on', on); });
 html = '';
 C.MODULES.forEach(function (md) {
 var reps = C.REPORTS.filter(function (r) { return r.module === md; }), n = 0, rows = '';
@@ -140,7 +142,7 @@ C.REPORTS.forEach(function (r) { if (F.reps[r.up] && (!all || r.inAll !== 'Y')) 
 if (!adm && !all && !reps.length && !confirm('This user will have no report at all. Save anyway?')) return;
 saving = true; $('saveBtn').disabled = true;
 sentPwd = !!$('inPwd').value; isNew = !C.userByCode(code);
-px = { x01: code, x02: $('inPwd').value, x03: F.grp.join(','), x04: role, x05: reps.join(','), x06: !adm && F.cost ? 'Y' : 'N', x07: all ? 'Y' : 'N', x08: !adm && F.refr ? 'Y' : 'N', x09: F.tp, x10: !adm && F.ent ? 'Y' : 'N' };
+px = { x01: code, x02: $('inPwd').value, x03: F.grp.join(','), x04: role, x05: reps.join(','), x06: !adm && F.cost ? 'Y' : 'N', x07: all ? 'Y' : 'N', x08: !adm && F.refr ? 'Y' : 'N', x09: F.tp, x10: !adm && F.ent ? 'Y' : 'N', x11: adm ? 'NNNNN' : F.cr };
 apex.server.process('SAVE_USER', px, {
 success: function (d) {
 var u;
@@ -149,7 +151,7 @@ if (d.status !== 'success') { alert('Error saving: ' + d.message); return; }
 u = C.userByCode(code);
 if (!u) { u = { code: code, name: C.SYSN[code] || code }; C.USERS.push(u); }
 if (sentPwd && code !== '0') u.locked = false;
-u.role = role; u.groups = px.x03; u.seeCost = px.x06; u.allReports = px.x07; u.canRefresh = px.x08; u.userType = px.x09; u.seeEntry = px.x10; u.reports = d.reports || '';
+u.role = role; u.groups = px.x03; u.seeCost = px.x06; u.allReports = px.x07; u.canRefresh = px.x08; u.userType = px.x09; u.seeEntry = px.x10; u.commRights = px.x11; u.reports = d.reports || '';
 C.norm(u);
 close();
 C.toast((isNew ? 'Added ' : 'Saved ') + u.code + ' - ' + (u.name || ''));
@@ -165,6 +167,7 @@ wrap.appendChild(ed);
 C.each($('inRole').children, function (b) { b.addEventListener('click', function () { F.role = b.getAttribute('data-v'); paint(); }); });
 C.each($('inType').children, function (b) { b.addEventListener('click', function () { F.tp = b.getAttribute('data-v'); paint(); }); });
 [['chAll', 'all'], ['chCost', 'cost'], ['chEnt', 'ent'], ['chRefr', 'refr']].forEach(function (p) { $(p[0]).addEventListener('change', function () { F[p[1]] = this.checked; paint(); }); });
+CR.forEach(function (id, i) { $(id).addEventListener('change', function () { F.cr = F.cr.substring(0, i) + (this.checked ? 'Y' : 'N') + F.cr.substring(i + 1); paint(); }); });
 $('repNone').addEventListener('click', function () { F.reps = {}; paint(); });
 menu($('inCode'), $('mnCode'),
 function (q) { return C.SYS.filter(function (s) { return !C.userByCode(s.code) && match(q, s.code, s.name); }); },

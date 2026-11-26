@@ -192,10 +192,10 @@ USERS.splice(idxOf(USERS, u), 1); render(); toast('Removed ' + u.code);
 }
 });
 }
-if (window.umEdit) {
-window.umEdit.init({ USERS: USERS, SYS: SYS, GROUPS: GROUPS, REPORTS: REPORTS, MODULES: MODULES, GRP: GRP, SYSN: SYSN, TYPES: TYPES, SEP: SEP,
-idxOf: idxOf, hasVal: hasVal, esc: esc, each: each, norm: norm, userByCode: userByCode, tName: tName, render: render, toast: toast, eyes: eyes });
-}
+var CTX = { USERS: USERS, SYS: SYS, GROUPS: GROUPS, REPORTS: REPORTS, MODULES: MODULES, GRP: GRP, SYSN: SYSN, TYPES: TYPES, SEP: SEP,
+idxOf: idxOf, hasVal: hasVal, esc: esc, each: each, norm: norm, userByCode: userByCode, tName: tName, render: render, toast: toast, eyes: eyes };
+if (window.umEdit) window.umEdit.init(CTX);
+if (window.umGrant) window.umGrant.init(CTX);
 render();
 })();
 

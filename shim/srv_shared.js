@@ -46,24 +46,44 @@
             var t = +p.x02, s = +p.x03, d = t === T_RET ? retDoc(s) : invDoc(s);
             return d || { error: 'document not found' };
         }
+        if (cmd === 'cs') {
+            var ct = String(p.x02 || '').toUpperCase();
+            return { rows: D.customers.filter(function (c) { return String(c[0]).indexOf(ct) === 0 || String(c[1]).toUpperCase().indexOf(ct) !== -1; })
+                .sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }).slice(0, 20).map(function (c) { return [String(c[0]), c[1]]; }) };
+        }
+        if (cmd === 'is') {
+            var it = String(p.x02 || '').toUpperCase(), ic = p.x03 || '', last = {}, il = lines('invL', D.invL);
+            function hit(x) { return x && (String(x[0]).indexOf(it) === 0 || String(x[1]).toUpperCase().indexOf(it) !== -1); }
+            if (!ic) return { rows: D.items.filter(hit).slice(0, 20).map(function (x) { return [String(x[0]), x[1]]; }) };
+            D.inv.forEach(function (r) {
+                if (r[14] !== 'I' || r[4] !== ic) return;
+                (il[r[0]] || []).forEach(function (l) { if (!last[l[1]] || last[l[1]] < r[2]) last[l[1]] = r[2]; });
+            });
+            return { rows: Object.keys(last).filter(function (k) { return hit(H.item[k]); })
+                .sort(function (a, b) { return last[a] < last[b] ? 1 : last[a] > last[b] ? -1 : (a < b ? -1 : 1); })
+                .slice(0, 20).map(function (k) { return [String(k), H.item[k][1]]; }) };
+        }
         if (cmd === 'docs') {
-            var from = p.x02 || '0000-00', to = p.x03 || '9999-99', sm = p.x04 || '', cu = p.x05 || '';
-            if (!sm && !cu && !p.x06) return { error: 'scope' };
+            var from = p.x02 || '0000-00', to = p.x03 || '9999-99', sm = p.x04 || '', cu = p.x05 || '', ik = p.x06 || '';
+            if (!sm && !cu && !ik) return { error: 'scope' };
             var docs = [], invL = lines('invL', D.invL), retL = lines('retL', D.retL);
             D.inv.forEach(function (r) {
                 var m = r[2].slice(0, 7);
                 if (r[14] !== 'I' || m < from || m > to || (sm && r[5] !== sm) || (cu && r[4] !== cu)) return;
-                var rp = H.rep[r[5]], c = H.cust[r[4]], ld = 0, n = {};
-                (invL[r[0]] || []).forEach(function (l) { ld += l[7]; n[l[1]] = 1; });
+                var rp = H.rep[r[5]], c = H.cust[r[4]], ld = 0, n = {}, iq = 0, ig = 0, id = 0, ic2 = 0;
+                (invL[r[0]] || []).forEach(function (l) { ld += l[7]; n[l[1]] = 1; if (ik && l[1] === ik) { iq += l[4]; ig += l[6]; id += l[7]; ic2 += l[8]; } });
+                if (ik && !iq) return;
                 docs.push([T_INV, r[0], r[1], r[2], 0, 0, rp[0], rp[1], c[0], c[1], Object.keys(n).length,
-                    H.r2(r[8]), H.r2(ld), H.r2(r[15] || 0), H.r2(r[12]), null, null, null, null]);
+                    H.r2(r[8]), H.r2(ld), H.r2(r[15] || 0), H.r2(r[12]), ik ? iq : null, ik ? H.r2(ig) : null, ik ? H.r2(id) : null, ik ? H.r2(ic2) : null,
+                    ik ? H.r2((ig - id) * D.meta.vat) : null]);
             });
             D.ret.forEach(function (r) {
                 var m = r[2].slice(0, 7);
                 if (m < from || m > to || (sm && r[4] !== sm) || (cu && r[3] !== cu)) return;
-                var rp = H.rep[r[4]], c = H.cust[r[3]], ls = retL[r[0]] || [];
+                var rp = H.rep[r[4]], c = H.cust[r[3]], ls = retL[r[0]] || [], iq = 0, ig = 0, ic2 = 0;
+                if (ik) { ls.forEach(function (l) { if (l[1] === ik) { iq += l[4]; ig += l[6]; ic2 += l[7]; } }); if (!iq) return; }
                 docs.push([T_RET, r[0], r[1], r[2], 0, 1, rp[0], rp[1], c[0], c[1], ls.length,
-                    H.r2(r[8]), 0, 0, H.r2(r[11]), null, null, null, null]);
+                    H.r2(r[8]), 0, 0, H.r2(r[11]), ik ? iq : null, ik ? H.r2(ig) : null, ik ? 0 : null, ik ? H.r2(ic2) : null, ik ? H.r2(ig * D.meta.vat) : null]);
             });
             docs.sort(function (a, b) { return a[3] < b[3] ? 1 : a[3] > b[3] ? -1 : 0; });
             var sc = { from: from, to: to, sm: sm, sn: sm && H.rep[sm] ? H.rep[sm][1] : '', cu: cu, cn: cu && H.cust[cu] ? H.cust[cu][1] : '' };

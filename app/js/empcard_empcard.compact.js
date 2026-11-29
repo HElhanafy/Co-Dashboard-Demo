@@ -140,12 +140,24 @@ $('asOfLine').textContent = T('Employees loaded from the system') + ' ' + (d.asO
 }
 function load(cmd) {
 $('asOfLine').textContent = T('Loading...');
-ajax('EMPCARD_AJAX', { x01: cmd }, function (d) { take(d); if (E) { open(E.code); } else if (window.ecList && cmd === 'sync') { window.ecList.reload(); } },
-function (m) { $('asOfLine').textContent = T(m); });
+ajax('EMPCARD_AJAX', { x01: cmd }, function (d) {
+take(d);
+if (cmd !== 'sync') { return; }
+try { window.sessionStorage.setItem('ecRefresh', JSON.stringify({ code: E ? E.code : null, tab: TAB })); } catch (x) {}
+window.location.reload();
+}, function (m) { $('asOfLine').textContent = T(m); });
 }
-$('refreshBtn').addEventListener('click', function () { load('sync'); }, false);
+$('refreshBtn').addEventListener('click', function () {
+if ($('ecBody') && $('ecBody').querySelector('.ec-form') && !window.confirm(T('The open form is not saved. Refresh anyway?'))) { return; }
+load('sync');
+}, false);
 $('resetBtn').addEventListener('click', function () { E = null; TAB = 'ov'; $('ecQ').value = ''; draw(); }, false);
-draw();
+var back = null;
+try { back = JSON.parse(window.sessionStorage.getItem('ecRefresh') || 'null'); window.sessionStorage.removeItem('ecRefresh'); } catch (x) { back = null; }
+if (back && back.code) {
+if (back.tab && TABS.filter(function (t) { return t[0] === back.tab; }).length) { TAB = back.tab; }
+open(back.code);
+} else { draw(); }
 load('list');
 }());
 

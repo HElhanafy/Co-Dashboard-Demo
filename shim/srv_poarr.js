@@ -80,8 +80,8 @@
                 var q = l[2] - l[4], o = row(l[1]);
                 if (!seen[b + l[1]]) { seen[b + l[1]] = 1; brc[b]++; }
                 if (!seen['x' + l[1]]) { seen['x' + l[1]] = 1; brc.x++; }
-                if (br) { arb.push([l[1], b, mo, q]); if (b !== br) { o.oth += q; return; } }
-                else { var k = l[1] + '|' + mo; arr[k] = (arr[k] || 0) + q; }
+                if (br) { if (!att) arb.push([l[1], b, mo, q]); if (b !== br) { if (!att) o.oth += q; return; } }
+                else if (!att) { var k = l[1] + '|' + mo; arr[k] = (arr[k] || 0) + q; }
                 if (att) o.cus += q; else o.req += q;
             });
         });

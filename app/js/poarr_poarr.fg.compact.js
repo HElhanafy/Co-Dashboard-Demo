@@ -125,11 +125,10 @@ function esc(s) { return String(s === null || s === undefined ? '' : s).replace(
 if (!cards) { window.print(); return; }
 document.title = o.title || document.title;
 tb.id = 'svPTitle';
-tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + SEP + esc(o.type) + '</div>' +
-'<div class="pt-s">Till ' + esc(o.date) + ' (inclusive)' + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
-(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') + ' &nbsp;&middot;&nbsp; Values in SAR at cost (system cost script, all lots incl. zero-quantity residue)' +
-' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>' +
-'<div class="pt-c">The first box is the total of ' + esc(o.scope) + ' at this date (Items = Lots); the accounts box, when shown, compares the ledger accounts 1103 with the inventory module at the same date (company, all warehouses); the table lists the same value by class and ' + (o.view === 'Lots' ? 'lot' : 'item') + '.</div>';
+tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + '</div>' +
+'<div class="pt-s">Till ' + esc(o.date) + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
+(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') +
+' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>';
 cards.parentNode.insertBefore(tb, cards);
 document.body.classList.add('print-mode-table'); document.body.classList.add('sv-pdf');
 var back = function () {
@@ -249,6 +248,8 @@ out = crumb(parts, back, true);
 out += '<div class="oh"><div class="oh-band"><div class="oh-b oh-b1"><small>Purchase order</small><div class="oh-no">' + pono(h[0], h[1]) + '</div></div>' +
 '<div class="oh-b"><small>Doc no.</small><div>' + H.esc(h[2]) + '</div></div><div class="oh-b"><small>Order date</small><div>' + H.dmy(h[3]) + '</div></div>' +
 '<div class="oh-b oh-bs"><small>Status</small><div>' + chip(s) + (s[0] === 'cus' && h[9] ? '<span class="oh-since">documents received ' + H.dmy(h[9]) + ' - shipment at customs</span>' : (s[0] === 'late' ? '<span class="oh-since">arrival date passed, not received</span>' : '')) + '</div></div>' +
+(d.arc && d.arc[0] === 1 && window.jmArch ? '<div class="oh-b"><small>Shipment file</small><div>' + (d.arc[1] ? '<span data-arc="1" style="cursor:pointer;text-decoration:underline">View <b>' + d.arc[1] + '</b></span>'
+: '<span class="oh-since">No papers yet</span>') + '</div></div>' : '') +
 (d.asof ? '<div class="oh-b oh-asof"><small>Data as of</small><div>' + H.esc(d.asof) + '</div></div>' : '') +
 (O.rate ? '<div class="oh-b oh-cur"><small>Currency</small><div class="oh-curv">' + (rate() === 1 ? 'SAR' : 'USD') + '</div></div>' : '') + '</div>' +
 '<div class="oh-grid">' + kv('Supplier', H.esc(h[4]), '') + kv('Destination', H.esc(h[5]), h[6] ? H.esc(h[6]) + ' branch' : '') +
@@ -357,8 +358,9 @@ PO = null; show(0); if (O.onGo) { O.onGo(l); }
 }
 function onClick(e) {
 var t = e.target, g, p;
-while (t && t !== this && !(t.getAttribute && (t.getAttribute('data-go') || t.getAttribute('data-po')))) { t = t.parentNode; }
+while (t && t !== this && !(t.getAttribute && (t.getAttribute('data-go') || t.getAttribute('data-po') || t.getAttribute('data-arc')))) { t = t.parentNode; }
 if (!t || t === this) { return; }
+if (t.getAttribute('data-arc')) { if (PO && window.jmArch) { window.jmArch.view({ tt: PO.h[0], sr: PO.h[1] }); } return; }
 g = t.getAttribute('data-go'); p = t.getAttribute('data-po');
 if (g === 'print') { doPrint(); return; }
 if (g !== null && g !== '') { go(g); return; }

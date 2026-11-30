@@ -150,7 +150,8 @@ if (window.payOpenWin) { window.payOpenWin(title, rows.length, h, ph); }
 function fit(port) {
 var n = document.querySelectorAll('#sheetBody table.pay-table tr').length, base = port ? 19 : 16, fs = port ? 10 : 8.5, pd = port ? 3 : 1.5,
 k = n ? ((port ? 1000 : 690) - 95) / n / base : 1, f;
-k = Math.max(0.75, Math.min(port ? 1.3 : 1, k));
+if (!port) { return ''; }
+k =Math.max(0.75, Math.min(port ? 1.3 : 1, k));
 if (!n || Math.abs(k - 1) < 0.03) { return ''; }
 f = Math.min(14, fs * k).toFixed(1);
 return '@media print{#printTablePanel table.pay-table{font-size:' + f + 'px !important}#printTablePanel table.pay-table th,#printTablePanel table.pay-table td{font-size:' + f

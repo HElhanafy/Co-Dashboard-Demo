@@ -78,6 +78,13 @@ html[dir=rtl] .ss-head{font-size: var(--ar-fs-hint);}
 .btn-run:hover{background: var(--navy-dark);border-color: var(--navy-dark);}
 .btn-reset{height: 34px;min-width: 124px;padding: 0 16px;border: 1px solid var(--pink);background: transparent;color: var(--pink);border-radius: 8px;font: 600 var(--fs-body) var(--font-body);cursor: pointer;}
 .btn-reset:hover{background: var(--pink);color: var(--panel);}
+.run-box .actions-row{display: contents;}
+.btn-refresh{height: 34px;min-width: 124px;display: inline-flex;align-items: center;justify-content: center;gap: 6px;padding: 0 12px;border: 1px solid var(--box-line);background: var(--box-bg);color: var(--navy);border-radius: 8px;font: 600 var(--fs-body) var(--font-body);cursor: pointer;white-space: nowrap;}
+.btn-refresh:hover:not(:disabled){border-color: var(--navy);}
+.btn-refresh:disabled{opacity: 0.6;cursor: progress;}
+.btn-refresh.spinning svg{animation: glRfSpin 1s linear infinite;}
+@keyframes glRfSpin{to{transform: rotate(360deg);}}
+html[dir=rtl] .btn-refresh{font-size: var(--ar-fs-chip);}
 html[dir=rtl] .filter-group > label{font-size: var(--ar-fs-label);font-weight: 600;letter-spacing: 0;text-transform: none;}
 html[dir=rtl] .f-head{font-size: var(--ar-fs-chip);}
 html[dir=rtl] .quick button{font-size: var(--ar-fs-hint);}

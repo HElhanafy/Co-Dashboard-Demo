@@ -9,7 +9,6 @@ function AR() { return window.JM_LANG === 'AR'; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function nm(a) { return (AR() ? a[1] : a[2]) || a[1] || a[2] || ''; }
 function iso(d) { var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-function dmy(s) { return s.substring(8, 10) + '/' + s.substring(5, 7) + '/' + s.substring(0, 4); }
 function has(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') >= 0; }
 function cls(el, c, on) { var s = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, ''); el.className = on ? (s ? s + ' ' : '') + c : s; }
 function picker(pre, title, list, onPick) {
@@ -71,33 +70,31 @@ if (a < '2023-01-01') { a = '2023-01-01'; $('fFrom').value = a; }
 if (a > b) { x = a; a = b; b = x; $('fFrom').value = a; $('fTo').value = b; }
 return [a, b];
 }
-function badge() { var d = dates(); $('periodBadge').textContent = d ? dmy(d[0]) + ' - ' + dmy(d[1]) : ''; }
 function idle() { G.clear(host, 'Pick an account first'); }
 function run() {
 var d = dates();
-badge();
 if (!ST.acc) { $('accInp').focus(); return; }
 if (!d) { $('fFrom').focus(); return; }
 G.draw(host, { acc: ST.acc[0], name: nm(ST.acc), from: d[0], to: d[1], c1: ST.c1, c2: ST.c2, period: false });
 }
 $('accInp').placeholder = T('Search by code or name');
 $('c1Inp').placeholder = T('All cost centers'); $('c2Inp').placeholder = T('All cost centers');
-range('M'); badge(); idle();
+range('M'); idle();
 $('runBtn').addEventListener('click', run, false);
-$('fFrom').addEventListener('change', function () { quickOn(''); badge(); }, false);
-$('fTo').addEventListener('change', function () { quickOn(''); badge(); }, false);
+$('fFrom').addEventListener('change', function () { quickOn(''); }, false);
+$('fTo').addEventListener('change', function () { quickOn(''); }, false);
 $('fFrom').addEventListener('keydown', function (e) { if (e.key === 'Enter') { run(); } }, false);
 $('fTo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { run(); } }, false);
 $('quick').addEventListener('click', function (e) {
 var b = e.target.closest('button');
 if (!b) { return; }
 range(b.getAttribute('data-q'));
-if (ST.acc) { run(); } else { badge(); }
+if (ST.acc) { run(); }
 }, false);
 $('resetBtn').addEventListener('click', function () {
 if (pA) { pA.clear(true); p1.clear(true); p2.clear(true); }
 ST.acc = null; ST.c1 = ''; ST.c2 = '';
-range('M'); badge(); idle();
+range('M'); idle();
 }, false);
 G.dims(function (d) {
 var none = [['0', '', '']];

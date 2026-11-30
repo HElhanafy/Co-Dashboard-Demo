@@ -16,9 +16,13 @@ background: linear-gradient(135deg,var(--panel2),var(--panel));border: 1px solid
 .brand .mark{width: 46px;height: 46px;border-radius: 12px;background: linear-gradient(135deg,var(--navy),var(--pink));display: flex;align-items: center;justify-content: center;
 font: 600 var(--fs-panel) var(--font-head);color: var(--panel);flex: none;}
 .dash-header h1{font: 500 var(--fs-title) var(--font-head);margin: 0;color: var(--text) !important;}
-.period-badge{position: relative;flex: 0 0 auto;background: var(--navy-a06);border: 1px solid var(--navy-dim);color: var(--navy);padding: 4px 12px;border-radius: 999px;
-font-size: var(--fs-label);font-weight: 600;white-space: nowrap;direction: ltr;unicode-bidi: isolate;}
-.period-badge:empty{display: none;}
+.asof-line{position: relative;flex: 0 0 auto;display: inline-flex;align-items: center;gap: 7px;background: var(--panel);border: 1px solid var(--pink);color: var(--pink);padding: 4px 12px;border-radius: 999px;
+font-size: var(--fs-label);font-weight: 600;white-space: nowrap;}
+.asof-line:empty{display: none;}
+.asof-line::before{content: "";width: 7px;height: 7px;border-radius: 50%;background: currentColor;flex: none;}
+.asof-line.fresh{border-color: var(--good);color: var(--good);}
+html[dir=rtl] .asof-line{font-size: var(--ar-fs-label);}
+@media print{.asof-line{display: none !important;}}
 .filters{display: flex;align-items: stretch;flex-wrap: wrap;row-gap: 14px;background: var(--panel);border: 1px solid var(--border);border-radius: 14px;padding: 16px 4px 14px;margin-bottom: 14px;position: relative;}
 .filters::before{content: "";position: absolute;top: 0;inset-inline: 14px;height: 3px;border-radius: 0 0 3px 3px;background: linear-gradient(90deg,var(--navy),var(--purple),var(--pink));}
 .f-sec{display: flex;flex-direction: column;justify-content: space-between;gap: 10px;padding: 0 16px;border-inline-start: 1px solid var(--border);min-width: 0;}

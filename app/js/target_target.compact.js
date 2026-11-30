@@ -36,7 +36,7 @@ const TGT = [];
 for (let i = 0; i < DATA.tgts.length; i++) {
 const a = DATA.tgts[i], rep = String(a[1]);
 const d = a[4] || REP_DEPT[rep] || 'NA';
-TGT.push({ y: String(a[0]), r: rep, c: String(a[2]), d: d, s: secOf(d), t: a[3] });
+TGT.push({ y: String(a[0]), r: rep, c: String(a[2]), d: d, s: secOf(d), t: a[3], m: a[5] || null });
 }
 const ACT = [];
 for (let i = 0; i < DATA.recs.length; i++) {
@@ -87,6 +87,13 @@ const i = idxOf(MONTHS, mFrom.value), j = idxOf(MONTHS, mTo.value);
 const lo = Math.min(i, j), hi = Math.max(i, j);
 return { lo: lo, hi: hi, count: hi - lo + 1 };
 }
+function ptOf(r) {
+const mr = monthRange();
+if (!r.m) return r.t * mr.count / 12;
+let s = 0;
+for (let i = mr.lo; i <= mr.hi; i++) s += +r.m[i] || 0;
+return s;
+}
 function periodText() {
 const mr = monthRange();
 return 'Year: ' + yearSel.value + ' (' + MLAB[MONTHS[mr.lo]] + ' - ' + MLAB[MONTHS[mr.hi]] + ')';
@@ -128,17 +135,17 @@ function tabsFor(s) {
 if (s.rep)  return ['CLASS'];
 if (s.sec === 'G') return ['REP'];
 if (s.sup)  return ['REP', 'CLASS'];       // the codes of one person (his divisions)
-if (!s.sec && nOf('SECTOR') > 1) return ['SECTOR'];
-const nd = !s.dept && nOf('DEPT') > 1, na = nOf('AREA') > 1, t = [];
-if (nd && na) return ['DEPT'];             // above several areas the division comes first
-if (nd) t.push('DEPT');
-if (na) t.push('AREA');
+const t = [];
+if (!s.sec && nOf('SECTOR') > 1) t.push('SECTOR');
+if (!s.dept && nOf('DEPT') > 1) t.push('DEPT');
+if (nOf('AREA') > 1) t.push('AREA');
 t.push('SUP', 'CLASS');
 return t;
 }
 function home() {
 const t = tabsFor(scope);
-if (t.length === 1 || t[0] === 'REP') return t[0];
+if (t.length === 1 || t[0] === 'REP' || t[0] === 'SECTOR') return t[0];
+if (t[0] === 'DEPT' && idxOf(t, 'AREA') >= 0) return 'DEPT';
 return 'SUP';
 }
 function repNames(list) {
@@ -250,11 +257,12 @@ const inScope = r => scopeSet()[r.r + '|' + r.c] === 1;
 const tkey = r => r.r + '|' + r.c;
 function monthsLeft() { return Math.max(0, 12 - monthRange().hi - 1); }
 function metrics(code, name, cls, gross) {
-const mr = monthRange(), share = mr.count / 12, left = monthsLeft();
-let annual = 0, actual = 0, out = 0, adj = 0, gapY = 0, yt = 0, onTrack = 0, withT = 0;
+const mr = monthRange(), left = monthsLeft();
+let periodT = 0, annual = 0, actual = 0, out = 0, adj = 0, gapY = 0, yt = 0, onTrack = 0, withT = 0;
 Object.keys(cls).forEach(k => {
-const v = cls[k], pt = v.t * share;
+const v = cls[k], pt = v.p;
 annual += v.t;
+periodT += pt;
 actual += v.a;
 out    += v.x;
 yt     += v.yt;
@@ -265,7 +273,7 @@ gapY += Math.max(0, v.t - (v.ya || 0)); // and here, per class
 if (v.a >= pt) onTrack++;
 }
 });
-const periodT = annual * share, total = actual + out;
+const total = actual + out;
 if (gross) { adj = total; gapY = Math.max(0, annual - yt); }
 return {
 code: code, name: name,
@@ -287,10 +295,10 @@ const box = {};           // entity code -> { name, cls: {rep|cls: {t, a, x, ya}
 const ent = k => (box[k] || (box[k] = { name: nameOf(level, k), cls: {} }));
 const cell = (k, c) => {
 const e = ent(k);
-return e.cls[c] || (e.cls[c] = { t: 0, a: 0, x: 0, ya: 0, yt: 0 });
+return e.cls[c] || (e.cls[c] = { t: 0, p: 0, a: 0, x: 0, ya: 0, yt: 0 });
 };
 const gross = grossAt(level);
-tRows().forEach(r => { if (level !== 'CLASS' || r.c !== 'ALL') cell(fld(r, level), tkey(r)).t += r.t; });
+tRows().forEach(r => { if (level !== 'CLASS' || r.c !== 'ALL') { const v = cell(fld(r, level), tkey(r)); v.t += r.t; v.p += ptOf(r); } });
 aRows().forEach(r => {
 const v = cell(fld(r, level), tkey(r));
 if (inScope(r)) v.a += r.v; else v.x += r.v;
@@ -364,9 +372,10 @@ panel.style.display = show ? '' : 'none';
 if (!show) return;
 const mr = monthRange(), tr = window.jmT || (x => x), lab = [];
 for (let i = mr.lo; i <= mr.hi; i++) { const n = tr(MLAB[MONTHS[i]]); lab.push(n === MLAB[MONTHS[i]] ? n.slice(0, 3) : n); }
-let annual = 0;
-tRows().forEach(r => { annual += r.t; });
-window.targetChart(svg, { labels: lab, cur: monthlyActual(), target: annual / 12 });
+const tm = [];
+for (let i = mr.lo; i <= mr.hi; i++) tm.push(0);
+tRows().forEach(r => { if (r.c !== 'ALL') for (let i = mr.lo; i <= mr.hi; i++) tm[i - mr.lo] += r.m ? +r.m[i] || 0 : r.t / 12; });
+window.targetChart(svg, { labels: lab, cur: monthlyActual(), tm: tm, target: 0 });
 }
 function cols(name, gross) {
 if (gross) return [

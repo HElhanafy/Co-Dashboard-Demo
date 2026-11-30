@@ -209,7 +209,7 @@ success: function (d) { busy = false; if (!d || d.error || !d.ok || !window.spIn
 error: function (x) { busy = false; fail('inv', errObj(x)); }
 });
 }
-function renderInv() { $('invPanel').innerHTML = navCrumb() + window.spInvoice.html(INV, { esc: esc, dmy: dmy, rate: RATE, cur: RATE === 1 ? 'SAR' : 'USD' }); }
+function renderInv() { $('invPanel').innerHTML = navCrumb() + window.spInvoice.html(INV, { esc: esc, dmy: dmy, rate: RATE, cur: RATE === 1 ? 'SAR' : 'USD' }); if (window.jmArch && window.jmArch.clip) { window.jmArch.clip($('invPanel')); } }
 function doPrint() {
 var t = document.title;
 if (!D) { return; }

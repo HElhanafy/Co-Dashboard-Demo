@@ -169,15 +169,15 @@ k.sales = 0; k.cost = 0; k.psales = 0;
 for (m = M1; m <= M2; m++) { r = k.mon[m]; if (r) { k.sales += r.s; k.cost += r.c; } r = k.prev[m]; if (r) k.psales += r.s; }
 k.gp = k.sales - k.cost; k.margin = ratio(k.gp, k.sales); k.growth = ratio(k.sales - k.psales, Math.abs(k.psales));
 k.cust = D.customers.length;
-k.annual = 0; k.periodT = 0; k.inScope = 0; k.outScope = 0; k.adj = 0; k.gapY = 0; k.onTrack = 0; k.ncls = 0;
+k.annual = 0; k.periodT = 0; k.inScope = 0; k.outScope = 0; k.adj = 0; k.gapY = 0; k.onTrack = 0; k.nOver = 0; k.ncls = 0;
 k.total = D.classes.filter(function (c) { return c[0] === 'ALL'; })[0] || null;
 if (k.total) {
-k.ncls = 1; k.annual = +k.total[2]; k.periodT = k.annual / 12 * n;
+k.ncls = 1; k.annual = +k.total[2]; k.periodT = k.total[5] != null ? +k.total[5] : k.annual / 12 * n;
 D.classes.forEach(function (c) { k.inScope += +c[3]; });
 k.adj = k.inScope; k.gapY = Math.max(0, k.annual - k.inScope); k.onTrack = k.inScope >= k.periodT ? 1 : 0;
 } else D.classes.forEach(function (c) {
-var tg = +c[2], s = +c[3], pt = tg / 12 * n;
-if (tg > 0) { k.ncls++; k.annual += tg; k.periodT += pt; k.inScope += s; k.adj += Math.min(s, pt); k.gapY += Math.max(0, tg - s); if (s >= pt) k.onTrack++; }
+var tg = +c[2], s = +c[3], pt = c[5] != null ? +c[5] : tg / 12 * n;
+if (tg > 0) { k.ncls++; k.annual += tg; k.periodT += pt; k.inScope += s; k.adj += Math.min(s, pt); k.gapY += Math.max(0, tg - s); if (s >= pt) k.onTrack++; if (s > pt) k.nOver++; }
 else k.outScope += s;
 });
 k.ach = k.periodT > 0 ? k.adj / k.periodT * 100 : null;
@@ -228,8 +228,8 @@ var x = xfPick(cc, mode);
 if (!x) return '';
 return (mode === 'ar' ? 'from ' + x[5] : 'to ' + x[6]) + ' on ' + dmy(x[0]);
 }
-function kpi(cls, label, value, sub, vcls) {
-return '<div class="kpi ' + cls + '"><div class="label">' + label + '</div><div class="value' + (vcls ? ' ' + vcls : '') + '">' + value + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
+function kpi(cls, label, value, sub, vcls, x) {
+return '<div class="kpi ' + cls + '"><div class="label">' + label + '</div><div class="value' + (vcls ? ' ' + vcls : '') + '">' + value + '</div>' + (x || '') + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
 }
 function money(v) { return fm(v); }
 function rate(v, hi, mid) { return v === null ? DASH : '<span class="rate ' + (v >= hi ? 'ok' : (v >= mid ? 'mid' : 'low')) + '">' + pct(v) + '</span>'; }
@@ -238,14 +238,16 @@ function periodLabel() { return (M1 === M2 ? MON[M1 - 1] : MON[M1 - 1] + ' - ' +
 function render() {
 K = compute();
 badge.textContent = periodLabel() + (K.live ? ' (current month live)' : '');
-cardL1.innerHTML = '<span class="ic-code">' + esc(sm[0].replace(/,/g, ' + ')) + '</span><span class="ic-name">' + esc(sm[1]) + '</span>' +
-'<span class="ic-dv">' + esc(sm[4]) + (sm[5] ? ' ' + sm[5] + '%' : '') + '</span><span class="ic-wh"><bdi>' + esc(sm[2]) + '</bdi></span>';
+var g = sm[0].indexOf(',') > 0 && per && per.k === 'GOV';
+cardL1.innerHTML = '<span class="ic-name">' + esc(sm[1]) + '</span>' +
+(g ? '' : '<span class="ic-dv">' + esc(sm[4]) + (sm[5] ? ' ' + sm[5] + '%' : '') + '</span>') + '<span class="ic-wh"><bdi>' + esc(sm[2]) + '</bdi></span>';
 var cells = [['Supervisor', esc(sm[3])], ['Period', esc(periodLabel()) + ' <i>' + K.n + ' month' + (K.n > 1 ? 's' : '') + '</i>'],
 ['Active customers', K.cust + ' <i>with sales in the period</i>'], ['Customers with balance', K.arCust + ' <i>today</i>'],
 ['Transfers ' + Y, (K.xin || K.xout ? K.xin + ' <i>received</i> ' + SEP + ' ' + K.xout + ' <i>handed over</i>' : DASH)]];
 var h = '';
 cells.forEach(function (c) { h += '<span class="ic-kv"><span class="ic-k">' + c[0] + '</span><span class="ic-v">' + c[1] + '</span></span>'; });
 cardL2.innerHTML = h; cardHead.style.display = '';
+[kS, kT].forEach(function (e) { var l = e.parentNode.querySelector('.sc-klbl'), p = l.querySelector('.sc-per'); if (!p) { p = document.createElement('span'); p.className = 'sc-per'; l.insertBefore(p, l.querySelector('i')); } p.textContent = '(' + periodLabel() + ')'; });
 kS.innerHTML = kpi('hero', 'Net sales', money(K.sales), growthHtml(K.growth) + 'vs ' + (Y - 1), 'v-navy') +
 kpi('', 'Previous year', K.psales ? money(K.psales) : DASH, 'same months of ' + (Y - 1)) +
 kpi('', 'Gross profit', money(K.gp), 'sales minus cost of goods', K.gp < 0 ? 'v-neg' : 'v-navy') +
@@ -256,14 +258,16 @@ var kTg = document.getElementById('kTgNote');
 if (kTg) kTg.textContent = K.total ? 'SAR, on the total' : 'SAR, capped per class';
 if (K.annual > 0) {
 var cls = K.ach === null ? '' : (K.ach >= 95 ? '' : (K.ach >= 80 ? 'mid' : 'low'));
-kT.innerHTML = kpi('', 'Annual target', money(K.annual), K.total ? 'Total target' : K.ncls + ' classes with a target') +
-kpi('', 'Period target', money(K.periodT), 'annual / 12 x ' + K.n + ' month' + (K.n > 1 ? 's' : '')) +
-kpi('', 'Actual in scope', money(K.inScope), K.outScope > 0.005 ? '+ ' + fm(K.outScope) + ' outside scope' : 'all sales inside scope', 'v-navy') +
-'<div class="kpi hero"><div class="label">Achievement' + (K.total ? '' : ' <span class="dim">capped</span>') + '</div><div class="value">' + rate(K.ach, 95, 80) + '</div>' +
-'<div class="ach-bar ' + cls + '"><i style="width:' + (K.ach === null ? 0 : Math.min(100, Math.max(0, K.ach))) + '%"></i></div>' +
-'<div class="sub">' + (K.total ? 'Total sales against the total target' : (K.periodT > 0 && K.inScope > 0 ? 'gross ' + pct(K.inScope / K.periodT * 100) + ', ' : '') + K.onTrack + ' of ' + K.ncls + ' classes on track') + '</div></div>' +
-kpi('', 'Real shortfall', K.short < 1 ? '0' : money(-K.short), K.total ? 'Against the total target' : (K.short < 1 ? 'every class met its share' : 'sum of class shortfalls'), K.short >= 1 ? 'v-neg' : 'v-pos') +
-kpi('', 'Needed / month', K.reqMo === null ? DASH : money(K.reqMo), K.left > 0 ? K.left + ' month' + (K.left > 1 ? 's' : '') + ' left to close ' + fm(K.gapY) : (K.left === 0 ? 'year complete' : 'start the period in January'), 'v-amber');
+var ts = K.inScope + K.outScope;
+kT.innerHTML = kpi('hero', 'Annual target', money(K.annual), K.total ? 'Total target' : K.ncls + ' classes with a target', 'v-navy') +
+kpi('', 'Period target', money(K.periodT), K.n + ' month' + (K.n > 1 ? 's' : '')) +
+kpi('', 'Achieved', money(K.adj), K.total ? 'Total sales against the total target' : 'each class up to its target', 'v-navy',
+'<div class="vx">' + rate(K.ach, 95, 80) + '<div class="ach-bar ' + cls + '"><i style="width:' + (K.ach === null ? 0 : Math.min(100, Math.max(0, K.ach))) + '%"></i></div></div>') +
+(K.total ? '' : kpi('', 'Over 100%', '+' + fm(K.inScope - K.adj), K.nOver + ' classes above their target', 'v-pos') +
+kpi('', 'Sales of classes without a target', fm(K.outScope), 'not counted in achievement')) +
+kpi('', 'Total sales', money(ts), '', 'v-navy', '<div class="vx">' + rate(K.periodT > 0 ? ts / K.periodT * 100 : null, 95, 80) + '</div>') +
+kpi('', 'Shortfall', K.short < 1 ? '0' : money(-K.short), K.total ? 'Against the total target' : (K.ncls - K.onTrack) + ' classes below their target', K.short >= 1 ? 'v-neg' : 'v-pos') +
+kpi('', 'Needed / month', K.reqMo === null ? DASH : money(K.reqMo), K.left > 0 ? K.left + ' month' + (K.left > 1 ? 's' : '') + ' left' : (K.left === 0 ? 'year complete' : 'start the period in January'), 'v-amber');
 } else {
 kT.innerHTML = '<div class="kpi k-none"><div class="label">No target for ' + Y + '</div><div class="sub">' +
 (K.sales ? 'All ' + fm(K.sales) + ' SAR of sales fall outside any target scope - achievement is not measured for this salesman.' : 'Nothing to measure.') + '</div></div>';
@@ -309,7 +313,6 @@ ROWS.rows.push([[mlab(Y, m), 0], [r.s, 6], [p, 6], [ratio(r.s - p, Math.abs(p)),
 }
 tBody.innerHTML = h;
 tFoot.innerHTML = '<tr class="tot"><td>TOTAL</td>' + tdm(tot.s) + tdm(tot.p) + tdp(ratio(tot.s - tot.p, Math.abs(tot.p))) + tdm(tot.c) + tdm(tot.s - tot.c) + tdp(ratio(tot.s - tot.c, tot.s)) + '<td class="num">' + K.cust + '</td>' + tdm(tot.cl) + '<td class="num">' + DASH + '</td></tr>';
-foot.textContent = 'Sales and cost from the nightly profit table (invoice salesman). Collected and closing overdue from the collection archive (current salesman of the customer).';
 } else if (view === 'customers') {
 titleEl.textContent = 'Customers';
 cols = [['#', 'txt'], ['CODE', 'txt'], ['CUSTOMER', 'txt'], ['DIVISION', 'txt'], ['NET SALES'], ['SHARE %'], ['GROSS PROFIT'], ['MARGIN %'], ['LAST SALE', 'txt'], ['OPEN TODAY'], ['OVERDUE TODAY'], ['NOW WITH', 'txt']];
@@ -326,21 +329,24 @@ tFoot.innerHTML = '<tr class="tot"><td colspan="4">TOTAL ' + n + ' customers</td
 foot.textContent = 'Sales by invoice salesman. Open and overdue only while the customer is still with this salesman. NOW WITH: customers handed over to another salesman in ' + Y + ' (he follows them now).';
 } else if (view === 'classes') {
 titleEl.textContent = 'Classes';
-cols = [['#', 'txt'], ['CLASS', 'txt'], ['NAME', 'txt'], ['ANNUAL TARGET'], ['PERIOD TARGET'], ['ACTUAL'], ['ACH %'], ['VARIANCE'], ['GROSS PROFIT'], ['MARGIN %']];
-head(cols); tot = { t: 0, pt: 0, s: 0, adj: 0, c: 0 };
+cols = [['#', 'txt'], ['CLASS', 'txt'], ['NAME', 'txt'], ['ANNUAL TARGET'], ['PERIOD TARGET'], ['ACHIEVED'], ['ACH %'], ['OVER 100%'], ['TOTAL SALES'], ['SHORTFALL'], ['GROSS PROFIT'], ['MARGIN %']];
+head(cols); tot = { t: 0, pt: 0, s: 0, adj: 0, ov: 0, sh: 0, c: 0 };
+var Z = '<td class="num z">' + DASH + '</td>';
 D.classes.forEach(function (c) {
-var tg = +c[2], s = +c[3], cs = +c[4], pt = tg / 12 * K.n, ach = tg > 0 ? Math.min(s, pt) / pt * 100 : null;
+var tg = +c[2], s = +c[3], cs = +c[4], pt = c[5] != null ? +c[5] : tg / 12 * K.n, T = tg > 0,
+ad = T ? Math.min(s, pt) : null, ach = T && pt > 0 ? ad / pt * 100 : null, ov = T ? Math.max(0, s - pt) : null, sh = T ? Math.max(0, pt - s) : null;
 if (c[0] === 'ALL') { tot.t += tg; tot.pt += pt; return; }
 n++;
-tot.t += tg; tot.pt += pt; tot.s += s; tot.c += cs; if (tg > 0) tot.adj += Math.min(s, pt);
-h += '<tr' + (tg > 0 ? '' : ' class="live" title="No target for this class: outside the target scope"') + '><td class="seq">' + n + '</td>' + tdt(c[0], 'code') + tdt(c[1], 'nm') + tdm(tg) + tdm(pt) + tdm(s) +
-'<td class="num pct ' + (ach === null ? 'dim' : (ach >= 95 ? 'pos' : (ach < 80 ? 'neg' : ''))) + '">' + (ach === null ? (K.total ? DASH : 'out of scope') : pct(ach)) + '</td>' +
-(tg > 0 ? tdm(s - pt) : '<td class="num z">' + DASH + '</td>') + tdm(s - cs) + tdp(ratio(s - cs, s)) + '</tr>';
-ROWS.rows.push([[n, 7], [c[0], 3], [c[1], 0], [tg, 6], [pt, 6], [s, 6], [ach, 6], [tg > 0 ? s - pt : null, 6], [s - cs, 6], [ratio(s - cs, s), 6]]);
+tot.t += tg; tot.pt += pt; tot.s += s; tot.c += cs; if (T) { tot.adj += ad; tot.ov += ov; tot.sh += sh; }
+h += '<tr' + (T ? '' : ' class="live" title="No target for this class: outside the target scope"') + '><td class="seq">' + n + '</td>' + tdt(c[0], 'code') + tdt(c[1], 'nm') + (T ? tdm(tg) + tdm(pt) + tdm(ad) : Z + Z + Z) +
+'<td class="num pct ' + (ach === null ? 'dim' : (ach >= 95 ? 'pos' : (ach < 80 ? 'neg' : ''))) + '">' + (ach === null ? (K.total || T ? DASH : 'out of scope') : pct(ach)) + '</td>' +
+(T ? tdm(ov) : Z) + tdm(s) + (T ? tdm(-sh) : Z) + tdm(s - cs) + tdp(ratio(s - cs, s)) + '</tr>';
+ROWS.rows.push([[n, 7], [c[0], 3], [c[1], 0], [T ? tg : null, 6], [T ? pt : null, 6], [ad, 6], [ach, 6], [ov, 6], [s, 6], [T ? -sh : null, 6], [s - cs, 6], [ratio(s - cs, s), 6]]);
 });
-tBody.innerHTML = h || '<tr><td colspan="10" class="txt dim">No classes.</td></tr>';
-tFoot.innerHTML = '<tr class="tot"><td colspan="3">TOTAL ' + n + ' classes</td>' + tdm(tot.t) + tdm(tot.pt) + tdm(tot.s) + '<td class="num pct">' + (tot.pt > 0 ? pct((K.total ? tot.s : tot.adj) / tot.pt * 100) : DASH) + '</td>' + tdm(tot.s - tot.pt) + tdm(tot.s - tot.c) + tdp(ratio(tot.s - tot.c, tot.s)) + '</tr>';
-foot.textContent = K.total ? 'Judged on the total target. Sales by class are for information.' : 'ACH % is capped per class (over-target sales do not compensate other classes), as on the Target page. Period target = annual / 12 x months in the period.';
+tBody.innerHTML = h || '<tr><td colspan="12" class="txt dim">No classes.</td></tr>';
+tFoot.innerHTML = '<tr class="tot"><td colspan="3">TOTAL ' + n + ' classes</td>' + tdm(tot.t) + tdm(tot.pt) + tdm(K.total ? tot.s : tot.adj) + '<td class="num pct">' + (tot.pt > 0 ? pct((K.total ? tot.s : tot.adj) / tot.pt * 100) : DASH) + '</td>' +
+tdm(tot.ov) + tdm(tot.s) + tdm(-tot.sh) + tdm(tot.s - tot.c) + tdp(ratio(tot.s - tot.c, tot.s)) + '</tr>';
+foot.textContent = K.total ? 'Judged on the total target. Sales by class are for information.' : 'ACH % is capped per class (over-target sales do not compensate other classes), as on the Target page.';
 } else if (view === 'coll') {
 titleEl.textContent = 'Collection';
 cols = [['MONTH', 'txt'], ['OPENING OVERDUE'], ['RTN CHQ'], ['DUE IN MONTH'], ['CLOSING OVERDUE'], ['RECOVERED'], ['ACHIEVEMENT %'], ['RECOVERY %'], ['COLLECTED'], ['OPEN BALANCE'], ['> 150 DAYS'], ['CUSTOMERS'], ['INVOICES']];

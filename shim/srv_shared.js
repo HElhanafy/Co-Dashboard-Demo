@@ -23,7 +23,7 @@
             out.push([i + 1, k, it[1], null, it[3], o.qty, 0, o.price, H.r2(o.disc / o.qty * 10000) / 10000,
                 H.r2((net - (r[15] || 0) * share) * D.meta.vat), H.r2(o.cost)]);
         });
-        return { ok: 1, cost: 1, now: now(), h: { t: T_INV, s: r[0], doc: r[1], d: r[2], ret: 0, cash: 0, terms: c[5], tn: c[5] + ' days',
+        return { ok: 1, cost: 1, now: now(), h: { t: T_INV, s: r[0], doc: r[1], d: r[2], ret: 0, cash: r[16] ? 1 : 0, terms: c[5], tn: r[16] ? 'Cash' : c[5] + ' days',
             cu: c[0], cn: c[1], sm: rp[0], sn: rp[1], gl: glKey(r[13]), ot: null, os: null, odoc: null,
             desc: 'Sales invoice ' + r[1], hdr: r[15] || 0, tr: 0 }, lines: out };
     }
@@ -79,7 +79,7 @@
                 if (r[14] !== 'I' || k < dFrom || k > dTo || dSm.indexOf(',' + r[5] + ',') < 0) return;
                 (dL[r[0]] || []).forEach(function (l) { ld += l[7]; });
                 x = dm[k] || (dm[k] = [k, 0, 0, 0, 0, 0, 0]);
-                x[2]++; x[5] += r[8] - ld - (r[15] || 0);
+                x[r[16] ? 1 : 2]++; x[r[16] ? 4 : 5] += r[8] - ld - (r[15] || 0);
             });
             D.ret.forEach(function (r) {
                 var k = r[2].slice(0, 10), x;
@@ -89,7 +89,7 @@
             });
             var fsm = (p.x04 || '').split(',')[0];
             return { ok: 1, now: now(), sm: p.x04, sn: H.rep[fsm] ? H.rep[fsm][1] : fsm, from: dFrom, to: dTo,
-                days: Object.keys(dm).sort().map(function (k) { var x = dm[k]; x[5] = H.r2(x[5]); x[6] = H.r2(x[6]); return x; }) };
+                days: Object.keys(dm).sort().map(function (k) { var x = dm[k]; x[4] = H.r2(x[4]); x[5] = H.r2(x[5]); x[6] = H.r2(x[6]); return x; }) };
         }
         if (cmd === 'docs') {
             var from = p.x02 || '0000-00', to = p.x03 || '9999-99', sm = p.x04 || '', cu = p.x05 || '', ik = p.x06 || '';
@@ -101,7 +101,7 @@
                 var rp = H.rep[r[5]], c = H.cust[r[4]], ld = 0, n = {}, iq = 0, ig = 0, id = 0, ic2 = 0;
                 (invL[r[0]] || []).forEach(function (l) { ld += l[7]; n[l[1]] = 1; if (ik && l[1] === ik) { iq += l[4]; ig += l[6]; id += l[7]; ic2 += l[8]; } });
                 if (ik && !iq) return;
-                docs.push([T_INV, r[0], r[1], r[2], 0, 0, rp[0], rp[1], c[0], c[1], Object.keys(n).length,
+                docs.push([T_INV, r[0], r[1], r[2], r[16] ? 1 : 0, 0, rp[0], rp[1], c[0], c[1], Object.keys(n).length,
                     H.r2(r[8]), H.r2(ld), H.r2(r[15] || 0), H.r2(r[12]), ik ? iq : null, ik ? H.r2(ig) : null, ik ? H.r2(id) : null, ik ? H.r2(ic2) : null,
                     ik ? H.r2((ig - id) * D.meta.vat) : null]);
             });

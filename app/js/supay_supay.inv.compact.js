@@ -25,6 +25,7 @@ out += '<div class="oh"><div class="oh-band' + (inv ? ' inv' : '') + '"><div cla
 : '<div class="oh-b"><small>Order no.</small><div>' + h[0] + ' : ' + h[1] + '</div></div>') +
 '<div class="oh-b"><small>Order date</small><div>' + dmy(h[4]) + '</div></div>' +
 '<div class="oh-b oh-bs"><small>Status</small><div>' + (h[31] === 'I' ? '<span class="st inv">Invoice - received</span>' : '<span class="st ord">Order - not received</span>') + (h[30] === 'X' ? '<span class="oh-since">expenses carried by this supplier on another supplier\'s order</span>' : '') + '</div></div>' +
+'<div class="oh-b" data-arcp="' + h[0] + ':' + h[1] + '" style="display:none"></div>' +
 (d.asof ? '<div class="oh-b oh-asof"><small>Data as of</small><div>' + esc(d.asof) + '</div></div>' : '') +
 '<div class="oh-b oh-cur"><small>Currency</small><div class="oh-curv">' + (o.cur || 'SAR') + '</div></div></div>' +
 '<div class="oh-grid">' + kv('Supplier', esc(h[5]), '') +

@@ -243,6 +243,9 @@ a.hm-k-vio { border-left-color: #7a4fc4; }
 .hm-alerts u { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; text-decoration: none; }
 .hm-alerts u.r { background: var(--hm-rd); }
 .hm-alerts u.a { background: var(--hm-am); }
+.hm-alerts a.k { animation: hm-blink 1.2s steps(1, end) infinite; }
+.hm-alerts a.k:hover { animation: none; }
+@keyframes hm-blink { 0% { opacity: 1; } 50% { opacity: .3; } 100% { opacity: 1; } }
 .hm-integ { background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--hm-rd); border-radius: 0 12px 12px 0; padding: 10px 16px; margin-bottom: 10px; display: grid; gap: 4px; }
 .hm-integ b { font: 600 var(--fs-hint) var(--hm-body); letter-spacing: 1.4px; color: var(--hm-rd); text-transform: uppercase; }
 .hm-dr { font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text); }

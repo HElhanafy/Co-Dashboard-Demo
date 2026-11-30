@@ -14,13 +14,14 @@ CSS = '.ecd-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bott
 + '.ecd-id input{height:32px;width:170px;padding:0 10px;background:var(--panel);border:1px solid var(--box-line);border-radius:var(--box-r);color:var(--text);font:500 var(--fs-body) var(--font-body);direction:ltr;outline:none}'
 + '.ecd-id input:focus{border-color:var(--navy)}.ecd-id em{font-style:normal;color:var(--pink);font-weight:600;font-size:var(--fs-label)}'
 + '.ecd-ic{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:28px;height:28px;padding:0 6px;margin-inline-start:4px;background:var(--box-bg);border:1px solid var(--box-line);border-radius:var(--box-r);color:var(--navy);font:inherit;font-size:var(--fs-hint);font-weight:600;cursor:pointer;vertical-align:middle}'
++ '.ecd-id .bk{color:var(--muted);font-size:var(--fs-label);font-weight:500}.ecd-id input.ib{width:280px}'
 + '.ecd-ic:hover{border-color:var(--navy)}.ecd-ic.del:hover{border-color:var(--pink);color:var(--pink)}.ecd-ic svg{flex:none}'
 + '@media print{.ecd-t td.act,.ecd-t th.act,.ecd-id button{display:none}}',
 SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">',
 ICO = { v: SVG + '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 e: SVG + '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
 x: SVG + '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>' },
-IDE = {};
+IDE = {}, IBE = {};
 window.ecTabs = window.ecTabs || {};
 function days(a, b) { return Math.round((new Date(b) - new Date(a)) / 864e5); }
 function paint(host, e, A, d) {
@@ -51,6 +52,10 @@ host.innerHTML = '<div class="ec-sc"><div class="ecd-h"><h3>' + esc(T('Employee 
 + '<div class="ecd-id"><span>' + esc(T('ID or Iqama number')) + '</span>'
 + (IDE[e.code] ? '<input type="text" id="ecdIi" maxlength="12" value="' + esc(e.idno || '') + '"><button type="button" class="dl-btn pri" id="ecdIs">' + esc(T('Save')) + '</button><button type="button" class="dl-btn" id="ecdIc">' + esc(T('Cancel')) + '</button><em id="ecdIm"></em>'
 : '<b' + (e.idno ? '' : ' class="bad"') + '>' + esc(e.idno || T('Not entered')) + '</b>' + (d.up ? '<button type="button" class="dl-btn" id="ecdIe">' + esc(T('Edit')) + '</button>' : '')) + '</div>'
++ '<div class="ecd-id"><span>' + esc(T('Salary IBAN')) + '</span>'
++ (IBE[e.code] ? '<input type="text" class="ib" id="ecdBi" maxlength="40" value="' + esc(e.iban || '') + '"><button type="button" class="dl-btn pri" id="ecdBs">' + esc(T('Save')) + '</button><button type="button" class="dl-btn" id="ecdBc">' + esc(T('Cancel')) + '</button><em id="ecdBm"></em>'
+: '<b' + (e.iban ? '' : ' class="bad"') + '>' + esc(e.iban ? e.iban.replace(/(.{4})/g, '$1 ').trim() : T('Not entered')) + '</b>'
++ (e.iban ? '<span class="bk">' + esc(e.bank || T('Unknown bank')) + '</span>' : '') + (d.up ? '<button type="button" class="dl-btn" id="ecdBe">' + esc(T('Edit')) + '</button>' : '')) + '</div>'
 + '<div class="table-scroll"><table class="ecd-t"><thead><tr><th>' + esc(T('Paper')) + '</th><th>' + esc(T('Status')) + '</th><th>' + esc(T('Expiry date')) + '</th><th class="num">' + esc(T('Days left')) + '</th><th>' + esc(T('Date in the system')) + '</th><th class="act"></th></tr></thead><tbody>'
 + h + '</tbody></table></div>' + others() + '</div>';
 if (q('ecdOa')) {
@@ -80,15 +85,34 @@ r += '<tr><td class="n">' + esc(y[1] || '') + '</td><td><span class="pill ' + ST
 return '<div class="ecd-h" style="margin-top:18px"><h3>' + esc(T('Other documents')) + '</h3></div><div class="table-scroll"><table class="ecd-t"><thead><tr><th>' + esc(T('Document name')) + '</th><th>' + esc(T('Status'))
 + '</th><th>' + esc(T('Expiry date')) + '</th><th class="num">' + esc(T('Days left')) + '</th><th>' + esc(T('Note')) + '</th><th class="act"></th></tr></thead><tbody>' + r + '</tbody></table></div>';
 }
-function msg(m) { var p = String(m).split(': '); q('ecdIm').textContent = T(p[0]) + (p.length > 1 ? ': ' + p.slice(1).join(': ') : ''); }
+function msg(m, w) { var p = String(m).split(': '); q(w || 'ecdIm').textContent = T(p[0]) + (p.length > 1 ? ': ' + p.slice(1).join(': ') : ''); }
 function save() {
 var id = q('ecdIi').value.replace(/\s/g, '');
-if (id && !/^[12][0-9]{9}$/.test(id) && !/[^\x00-\x7f]/.test(id)) { msg('the ID or Iqama number is 10 digits and starts with 1 or 2'); return; }
+if (id && !/^[1-9][0-9]{9}$/.test(id) && !/[^\x00-\x7f]/.test(id)) { msg('the ID, Iqama or visitor number is 10 digits'); return; }
 q('ecdIs').disabled = true;
 A.ajax('EMPCARD_AJAX', { x01: 'ids', x02: e.code, x03: id, x04: e.pass || '' }, function (r) {
 e.idno = r.e.idno; IDE[e.code] = 0;
 if (document.body.contains(host)) { paint(host, e, A, d); }
 }, function (er) { if (q('ecdIs')) { q('ecdIs').disabled = false; msg(er); } });
+}
+function m97(s) { var r = 0, j; for (j = 0; j < s.length; j++) { r = (r * 10 + +s.charAt(j)) % 97; } return r; }
+function saveIb() {
+var ib = q('ecdBi').value.replace(/[\s-]/g, '').toUpperCase();
+if (ib && !/[^\x00-\x7f]/.test(ib)) {
+if (!/^SA[0-9]{22}$/.test(ib)) { msg('the IBAN is SA followed by 22 digits', 'ecdBm'); return; }
+if (m97(ib.substr(4) + '2810' + ib.substr(2, 2)) !== 1) { msg('the IBAN check digits do not match, check the number', 'ecdBm'); return; }
+}
+q('ecdBs').disabled = true;
+A.ajax('EMPCARD_AJAX', { x01: 'iban', x02: e.code, x03: ib }, function (r) {
+e.iban = r.e.iban; e.bank = r.e.bank; IBE[e.code] = 0;
+if (document.body.contains(host)) { paint(host, e, A, d); }
+}, function (er) { if (q('ecdBs')) { q('ecdBs').disabled = false; msg(er, 'ecdBm'); } });
+}
+if (q('ecdBe')) { q('ecdBe').onclick = function () { IBE[e.code] = 1; paint(host, e, A, d); q('ecdBi').focus(); }; }
+if (q('ecdBs')) {
+q('ecdBs').onclick = saveIb;
+q('ecdBc').onclick = function () { IBE[e.code] = 0; paint(host, e, A, d); };
+q('ecdBi').onkeydown = function (k) { if (k.key === 'Enter') { k.preventDefault(); saveIb(); } else if (k.key === 'Escape') { q('ecdBc').onclick(); } };
 }
 if (q('ecdIe')) { q('ecdIe').onclick = function () { IDE[e.code] = 1; paint(host, e, A, d); q('ecdIi').focus(); }; }
 if (q('ecdIs')) {

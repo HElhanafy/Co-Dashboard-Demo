@@ -201,10 +201,10 @@ function short(v) { return v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v >= 1e3 ? M
 var chLast = null, chTimer = null;
 window.targetChart = function (svg, o) {
 var rtl = document.documentElement.getAttribute('dir') === 'rtl', W = Math.max(320, Math.round(svg.getBoundingClientRect().width) || 1100), H = 210,
-L = rtl ? 14 : 54, R = rtl ? 54 : 14, B = 30, tp = 22, iw = W - L - R, ih = H - tp - B, n = o.labels.length, gw = iw / n, mx = o.target, i, k, x, y, hh, bw, s = '', g = '';
+L = rtl ? 14 : 54, R = rtl ? 54 : 14, B = 30, tp = 22, iw = W - L - R, ih = H - tp - B, n = o.labels.length, gw = iw / n, tg = [], mx = 0, i, k, x, y, hh, bw, s = '', g = '', pts = [];
 chLast = { svg: svg, o: o };
 svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-for (i = 0; i < n; i++) { if (o.cur[i] > mx) { mx = o.cur[i]; } }
+for (i = 0; i < n; i++) { tg.push(o.tm ? +o.tm[i] || 0 : o.target); if (o.cur[i] > mx) { mx = o.cur[i]; } if (tg[i] > mx) { mx = tg[i]; } }
 if (mx <= 0 || !n) { svg.innerHTML = ''; return; }
 mx *= 1.15;
 for (i = 0; i <= 3; i++) {
@@ -217,14 +217,16 @@ for (i = 0; i < n; i++) {
 k = rtl ? n - 1 - i : i;
 x = L + k * gw + gw / 2;
 hh = Math.max(0, o.cur[i]) / mx * ih;
-s += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + (tp + ih - hh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="4" fill="' + (o.cur[i] >= o.target ? '#111c3a' : '#9aa1c9') + '"/>';
+s += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + (tp + ih - hh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="4" fill="' + (o.cur[i] >= tg[i] ? '#111c3a' : '#9aa1c9') + '"/>';
 s += '<text class="v" x="' + x.toFixed(1) + '" y="' + (tp + ih - hh - 6).toFixed(1) + '" text-anchor="middle">' + short(o.cur[i]) + '</text>';
 s += '<text class="m" x="' + x.toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle">' + o.labels[i] + '</text>';
 }
-if (o.target > 0) {
-y = tp + ih - o.target / mx * ih;
-s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#22b8cf" stroke-width="2" stroke-dasharray="7 5"/>';
+for (i = 0; i < n; i++) {
+k = rtl ? n - 1 - i : i;
+y = (tp + ih - Math.max(0, tg[k]) / mx * ih).toFixed(1);
+pts.push((L + i * gw).toFixed(1) + ',' + y, (L + (i + 1) * gw).toFixed(1) + ',' + y);
 }
+for (i = 0; i < n; i++) { if (tg[i] > 0) { s += '<polyline fill="none" points="' + pts.join(' ') + '" stroke="#22b8cf" stroke-width="2" stroke-dasharray="7 5"/>'; break; } }
 svg.innerHTML = g + s;
 };
 window.addEventListener('resize', function () {

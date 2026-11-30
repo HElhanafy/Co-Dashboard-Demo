@@ -153,6 +153,8 @@ html[dir=rtl] .el-more{font-size:var(--ar-fs-field);}
 .el-more.open::after{transform:rotate(-135deg);margin-top:3px;}
 .el-more:hover,.el-more.open{background:var(--navy);color:var(--panel);}
 .el-more .n{padding:0 7px;border-radius:var(--box-r);background:var(--pink);color:var(--panel);font-size:var(--fs-hint);font-weight:600;}
+.el-kpi{grid-template-columns:repeat(5,minmax(0,1fr));}
+@media (max-width:1100px){.el-kpi{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .el-kpi .kpi{cursor:pointer;}
 .el-kpi .kpi:hover{border-color:var(--box-line);}
 .el-kpi .kpi.on{background:var(--box-bg);border-color:var(--navy);}

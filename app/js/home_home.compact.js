@@ -342,6 +342,9 @@ b = num(t.gap) / left;
 if (b > 0) { h += '<a href="' + link('TARGET') + '"><u class="a"></u>Target pace: ' + mil(b) + ' per month needed ' + MN[D.meta.mo] + (left > 1 ? '-December' : '') + ' to close ' + mil(num(t.gap)) + ' of class shortfalls (' + fmt(pct(num(t.gap), num(t.ann)), 1) + '% of the annual target)</a>'; }
 }
 if (e && (e.x[0] > 0 || e.m3[0] > 0)) { h += '<a href="' + link('EXPIRY') + '"><u class="r"></u>' + fmt(e.x[0]) + ' expired items still in stock - ' + fmt(e.m3[0]) + ' more expire within 3 months</a>'; }
+a = D.arc;
+if (a && a.late && a.late[0] > 0) { h += '<a class="k" href="' + link('ARCHDLV') + '"><u class="r"></u>' + fmt(a.late[0]) + ' credit invoices are late for archiving at ' + fmt(a.late[2]) + ' salesmen - of ' + fmt(a.late[1]) + ' waiting</a>'; }
+if (a && a.pap && (a.pap[0] > 0 || a.pap[1] > 0)) { h += '<a class="k" href="' + link(a.pg) + '"><u class="' + (a.pap[0] > 0 ? 'r' : 'a') + '"></u>' + fmt(a.pap[0]) + ' credit customers have missing or expired papers - ' + fmt(a.pap[1]) + ' expiring soon</a>'; }
 el('hm-alerts').innerHTML = h ? '<div class="hm-alerts"><b>Needs attention</b>' + h + '</div>' : '';
 }
 function drawRow1() {
@@ -377,7 +380,7 @@ drawPods();
 el('hm-stock').innerHTML = D.stock ? stockTile() : '';
 finLayout();
 el('hm-caps').style.visibility = (D.sales || D.target || D.profit || D.acc) ? 'visible' : 'hidden';
-var any = D.sales || D.target || D.ar || D.profit || D.acc || D.stock || D.ship || D.sup || (D.items && (D.items.exp || D.items.slow));
+var any = D.sales || D.target || D.ar || D.profit || D.acc || D.stock || D.ship || D.sup || D.arc || (D.items && (D.items.exp || D.items.slow));
 el('hm-load').innerHTML = any ? '' : 'Use the side menu to open your reports.';
 el('hm-load').style.display = any ? 'none' : 'block';
 }
@@ -400,12 +403,16 @@ if (!el('hm-row1')) { return; }
 bindCaps();
 pull();
 }
+function pullArc() {
+apex.server.process('HOME_ARC_AJAX', {}, { dataType: 'json', success: function (d) { if (d && d.ok && d.arc && D) { D.arc = d.arc; alerts(); } } });
+}
 function pull() {
 apex.server.process('HOME_KPI_AJAX', {}, {
 success: function (d) {
 if (!d || d.err || !d.ok) { el('hm-load').innerHTML = 'Could not load the board' + (d && d.err ? ' - ' + d.err : '') + '.'; return; }
 D = d;
 draw();
+pullArc();
 },
 error: function () { el('hm-load').innerHTML = 'Could not load the board. Please refresh the page.'; }
 });

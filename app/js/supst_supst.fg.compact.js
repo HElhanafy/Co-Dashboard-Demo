@@ -125,11 +125,10 @@ function esc(s) { return String(s === null || s === undefined ? '' : s).replace(
 if (!cards) { window.print(); return; }
 document.title = o.title || document.title;
 tb.id = 'svPTitle';
-tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + SEP + esc(o.type) + '</div>' +
-'<div class="pt-s">Till ' + esc(o.date) + ' (inclusive)' + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
-(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') + ' &nbsp;&middot;&nbsp; Values in SAR at cost (system cost script, all lots incl. zero-quantity residue)' +
-' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>' +
-'<div class="pt-c">The first box is the total of ' + esc(o.scope) + ' at this date (Items = Lots); the accounts box, when shown, compares the ledger accounts 1103 with the inventory module at the same date (company, all warehouses); the table lists the same value by class and ' + (o.view === 'Lots' ? 'lot' : 'item') + '.</div>';
+tb.innerHTML = '<div class="pt-h"><b>Co. Dashboard</b> &nbsp;|&nbsp; Stock Value ' + DASH + ' ' + esc(o.view) + ' ' + DASH + ' ' + esc(o.scope) + '</div>' +
+'<div class="pt-s">Till ' + esc(o.date) + (o.cls ? ' &nbsp;&middot;&nbsp; Class ' + esc(o.cls) : '') + (o.q ? ' &nbsp;&middot;&nbsp; Item &quot;' + esc(o.q) + '&quot;' : '') +
+(o.chk ? ' &nbsp;&middot;&nbsp; ' + esc(o.chk) : '') +
+' &nbsp;&middot;&nbsp; Printed ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</div>';
 cards.parentNode.insertBefore(tb, cards);
 document.body.classList.add('print-mode-table'); document.body.classList.add('sv-pdf');
 var back = function () {
@@ -167,6 +166,7 @@ out += '<div class="oh"><div class="oh-band' + (inv ? ' inv' : '') + '"><div cla
 : '<div class="oh-b"><small>Order no.</small><div>' + h[0] + ' : ' + h[1] + '</div></div>') +
 '<div class="oh-b"><small>Order date</small><div>' + dmy(h[4]) + '</div></div>' +
 '<div class="oh-b oh-bs"><small>Status</small><div>' + (h[31] === 'I' ? '<span class="st inv">Invoice - received</span>' : '<span class="st ord">Order - not received</span>') + (h[30] === 'X' ? '<span class="oh-since">expenses carried by this supplier on another supplier\'s order</span>' : '') + '</div></div>' +
+'<div class="oh-b" data-arcp="' + h[0] + ':' + h[1] + '" style="display:none"></div>' +
 (d.asof ? '<div class="oh-b oh-asof"><small>Data as of</small><div>' + esc(d.asof) + '</div></div>' : '') +
 '<div class="oh-b oh-cur"><small>Currency</small><div class="oh-curv">' + (o.cur || 'SAR') + '</div></div></div>' +
 '<div class="oh-grid">' + kv('Supplier', esc(h[5]), '') +

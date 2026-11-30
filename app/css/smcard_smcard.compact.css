@@ -518,6 +518,9 @@ html[dir=rtl] { --gd: 270deg; }
 .kpi .sub { font-size: 11px; margin-top: 3px; color: var(--muted); line-height: 1.35; }
 .kpi .dim, .kpi .label .dim { color: var(--muted); font-weight: 400; }
 .kpi .sub b { font-weight: 700; }
+.kpi .vx { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.kpi .vx .ach-bar { flex: 1; margin: 0; }
+.kpi .vx .rate { font-weight: 700; font-family: var(--font-head); font-variant-numeric: tabular-nums; }
 .kpi.k-none { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; padding: 10px 16px; border-left: none; }
 .kpi.k-none .label { margin: 0; white-space: normal; }
 .kpi.k-none .sub { margin: 0; }
@@ -574,7 +577,7 @@ tr.live td { color: var(--muted) !important; font-style: italic; }
 body:not(.print-mode-table) #cardHead { break-inside: avoid; }
 }
 @media print { .kpi-row { grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; } .kpi:nth-child(n) { border-top: none !important; } }
-@media print { #cardL2 { display: none !important; } #cardHead { padding: 6px 12px !important; margin-bottom: 6px !important; } }
+@media print { #cardL2, #jmPrintHead .ph-meta { display: none !important; } #cardHead { padding: 6px 12px !important; margin-bottom: 6px !important; } }
 #fClassMenu input, #fSmMenu input { position: sticky; top: 6px; z-index: 2; box-shadow: 0 -6px 0 var(--panel), 0 6px 0 var(--panel); }
 #fClassMenu, #fSmMenu { padding-top: 0; }
 #fClassMenu input, #fSmMenu input { margin-top: 6px; }

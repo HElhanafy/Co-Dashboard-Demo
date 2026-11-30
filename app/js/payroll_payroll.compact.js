@@ -169,10 +169,10 @@ h += '</tbody><tfoot>' + totRow(T('Grand total'), tot, 'total-row', true) + '</t
 } else {
 for (i = 0; i < groups.length; i++) {
 g = groups[i];
-h += '<div class="grp-block"><div class="grp-title"><span>' + esc(g.name) + '</span><span class="cnt">' + g.tot.n + ' ' + T('employees') + '</span></div>'
+h += '<div class="grp-block"><div class="grp-title"><span>' + esc(g.name) + '</span></div>'
 + '<table class="pay-table">' + headHtml(false) + '<tbody>';
 for (j = 0; j < g.rows.length; j++) { h += rowHtml(g.rows[j], j + 1); }
-h += '</tbody><tfoot>' + totRow(T('Total') + ' - ' + esc(g.name), g.tot, 'sub-row', false) + '</tfoot></table></div>';
+h += '</tbody><tfoot>' + totRow(T('Total') + ' - ' + esc(g.name) + ' (' + g.tot.n + ' ' + T('employees') + ')', g.tot, 'sub-row', false) + '</tfoot></table></div>';
 }
 if (groups.length > 1) {
 h += '<div class="grp-block grand-block print-only"><table class="pay-table">' + headHtml(false) + '<tbody></tbody><tfoot>' + totRow(T('Grand total') + ' (' + tot.n + ' ' + T('employees') + ')', tot, 'total-row', false) + '</tfoot></table></div>';
@@ -201,6 +201,7 @@ return st.lvl === 'CO' ? T('By company') : st.lvl === 'L2' ? T('By division') : 
 }
 function entryLinks(rows, k) {
 var seen = [], i, v, out = [];
+if (META.ent === 0) { return ''; }
 for (i = 0; i < rows.length; i++) { v = rows[i][I[k]]; if (v && !hasVal(seen, v)) { seen.push(v); } }
 for (i = 0; i < seen.length; i++) {
 out.push(window.jmEntry && window.jmEntry.open ? '<a href="javascript:void(0)" class="ent-lnk" data-e="' + esc(seen[i]) + '">' + esc(seen[i]) + '</a>' : esc(seen[i]));
@@ -232,6 +233,7 @@ for (i = 0; i < all.length; i++) { if (all[i].key === st.grp) { groups.push(all[
 if (!groups.length) { st.grp = ''; groups = all; }
 for (i = 0; i < groups.length; i++) { for (j = 0; j < groups[i].rows.length; j++) { rows.push(groups[i].rows[j]); addTo(tot, groups[i].rows[j]); } }
 lastAll = all;
+if (window.payBank) { window.payBank.sync({ d: st.data, co: st.co, sheet: st.show === 'SHEET', y: st.y, m: st.m, I: I, S: S, T: T, bg: buildGroups }); }
 $('levelGroup').style.display = st.view === 'DEPT' ? '' : 'none';
 drawShowTabs();
 kpi(tot, rows);

@@ -167,6 +167,13 @@ html[dir=rtl] .ln-cap { letter-spacing: 0; font-size: 13px; }
     #printTablePanel table.ln-table { font-size: 10px !important; }
     #printTablePanel table.ln-table th, #printTablePanel table.ln-table td { padding: 3px 5px !important; }
     #printTablePanel table.ln-table th { font-size: 9.5px !important; }
+    /* fixed widths so the name stays on one line and the sheet fits one portrait page (user 29/11/2026) */
+    #printTablePanel table.ln-table { table-layout: fixed !important; }
+    #printTablePanel table.ln-table th.c-no { width: 4% !important; }
+    #printTablePanel table.ln-table th.c-emp { width: 7% !important; }
+    #printTablePanel table.ln-table th.c-name { width: 33% !important; }
+    #printTablePanel table.ln-table th.num { width: 14% !important; }
+    #printTablePanel table.ln-table td.c-name { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
     /* the employee's PDF: the loans table alone, large and clear - it is sent to the employee (user 03/11/2026) */
     #payLw .ln-pays, #payLw .ln-hint { display: none !important; }
     .ln-table .tw { display: none !important; }

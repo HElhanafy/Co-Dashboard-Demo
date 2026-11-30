@@ -59,79 +59,12 @@ cache[key] = d;
 if (ctx === c) { draw(d); }
 });
 }
-var KIND = { P: 'By payroll', S: 'From settlement', M: 'Manual payment' };
 function win(emp) {
-var o = document.getElementById('payLw'), r = null, i;
-for (i = 0; last && i < last.list.length; i++) { if (String(last.list[i].r[L.emp]) === String(emp)) { r = last.list[i].r; } }
-if (!o) {
-o = document.createElement('div'); o.id = 'payLw'; o.className = 'pgw-ov'; document.body.appendChild(o);
-o.addEventListener('click', function (e) {
-var t = e.target, orig;
-if (t.closest && t.closest('[data-plw-p]')) {
-orig = document.title; document.title = 'Loans_' + o.getAttribute('data-e');
-document.body.classList.add('plw-printing');
-var back = function () { document.body.classList.remove('plw-printing'); document.title = orig; window.removeEventListener('afterprint', back); };
-window.addEventListener('afterprint', back); window.print(); return;
-}
-if (t.closest && t.closest('[data-lm]') && o.lnData) {
-o.lnData.mode = t.closest('[data-lm]').getAttribute('data-lm'); o.lnData.sel = '';
-o.querySelector('.pgw-body').innerHTML = winHtml(o.lnData); return;
-}
-if (t.closest && t.closest('[data-ls]') && o.lnData) {
-var sv = t.closest('[data-ls]').getAttribute('data-ls');
-o.lnData.sel = o.lnData.sel === sv ? '' : sv;
-o.querySelector('.pgw-body').innerHTML = winHtml(o.lnData); return;
-}
-if (t === o || (t.closest && t.closest('[data-plw-x]'))) { o.style.display = 'none'; }
-});
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { o.style.display = 'none'; } });
-}
-o.setAttribute('data-e', emp); o.lnData = null;
-o.innerHTML = '<div class="pgw-box"><div class="pgw-top"><span>' + esc(emp + ' - ' + (r ? r[L.name] : '')) + '<small class="pgw-from">' + esc(T('Opened from') + ': ' + T('Employees loans statement') + ' - ' + T('As of') + ' ' + dmy(last ? last.d.asOf : '')) + '</small></span>'
-+ '<div><button type="button" data-plw-p>&#8681; ' + esc(T('Export PDF')) + '</button><button type="button" data-plw-x>&times; ' + esc(T('Close')) + '</button></div></div><div class="pgw-body"><div class="empty">' + T('Loading...') + '</div></div></div>';
-o.style.display = 'flex';
-call({ x01: 'emp', x02: ctx.y, x03: ctx.m, x04: emp }, function (d) {
-var b = o.querySelector('.pgw-body');
-if (!d || d.error) { b.innerHTML = '<div class="empty">' + esc(d && d.error ? d.error : 'error') + '</div>'; return; }
-o.lnData = { emp: emp, r: r, d: d, mode: 'O', sel: '' };
-b.innerHTML = winHtml(o.lnData);
-});
-}
-function isOpen(l) { return +l[8] > 0.004; }
-function winHtml(w) {
-var emp = w.emp, r = w.r, d = w.d, mode = w.mode, h, i, l, s, t = { val: 0, paid: 0, rem: 0, ded: 0, prev: 0 }, p, nO = 0, nS = 0, shown = 0, selL = null;
-for (i = 0; i < d.loans.length; i++) { if (isOpen(d.loans[i])) { nO++; } else { nS++; } }
-h = '<div class="pgw-ph"><div class="pw-head"><div class="pw-t">' + esc(T('Employee loans statement')) + '</div><div class="pw-m">' + esc(T('As of') + ' ' + dmy(d.asOf)) + '</div><div class="pw-sc">' + esc(emp + ' - ' + (r ? r[L.name] : '') + ' - ' + T(mode === 'S' ? 'Settled loans' : 'Open loans')) + '</div></div></div>'
-+ '<div class="ln-tabs"><div class="level-tabs"><button type="button" class="lvl-btn' + (mode === 'O' ? ' active' : '') + '" data-lm="O">' + T('Open loans') + ' <span class="cnt">' + nO + '</span></button>'
-+ '<button type="button" class="lvl-btn' + (mode === 'S' ? ' active' : '') + '" data-lm="S">' + T('Settled loans') + ' <span class="cnt">' + nS + '</span></button></div></div>'
-+ '<table class="pay-table ln-table"><thead><tr><th class="c-no">' + T('Loan') + '</th><th>' + T('Type') + '</th><th>' + T('Loan date') + '</th>'
-+ '<th class="num">' + T('Loan value') + '</th><th class="num">' + T('Instalment') + '</th><th class="num gE">' + T('Amount paid') + '</th><th class="num c-net">' + T('Remaining') + '</th><th class="num gD">' + dedHead(1) + '</th><th class="num gD">' + dedHead(0) + '</th><th class="ln-np">' + T('Entry') + '</th><th class="ln-np">' + T('Status') + '</th></tr></thead><tbody>';
-for (i = 0; i < d.loans.length; i++) {
-l = d.loans[i];
-if (isOpen(l) !== (mode === 'O')) { continue; }
-shown++;
-if (String(l[0]) === String(w.sel)) { selL = l; }
-s = !isOpen(l) ? '<span class="st-ok">' + T('Settled') + '</span>' : +l[6] ? '<span class="st-warn">' + T('Stopped') + '</span>' : '<span class="st-ok">' + T('Running') + '</span>';
-h += '<tr class="emp-row ln-loan' + (String(l[0]) === String(w.sel) ? ' ln-sel' : '') + '" data-ls="' + l[0] + '"><td class="c-no">' + l[0] + '</td><td><span class="ln-type">' + esc(l[1] || '') + '</span></td><td class="num">' + dmy(l[2]) + '</td>' + num(l[3]) + num(l[4]) + num(l[7], 'gE') + num(l[8], 'c-net') + num(l[10], 'gD') + num(l[9], 'gD') + '<td class="ln-np c-emp">' + (l[11] ? '<a href="javascript:void(0)" class="jme-link ln-ent" data-jme="' + esc(l[11]) + '">' + esc(l[11]) + '</a>' : '') + '</td><td class="ln-np">' + s + '</td></tr>';
-t.val += +l[3]; t.paid += +l[7]; t.rem += +l[8]; t.ded += +l[9]; t.prev += +l[10] || 0;
-}
-if (!shown) { h += '<tr><td colspan="11" class="empty">' + T(mode === 'S' ? 'No settled loans' : 'No open loans') + '</td></tr>'; }
-h += '</tbody><tfoot><tr class="total-row"><td colspan="3">' + T('Total') + ' (' + shown + ')</td>' + num(t.val) + '<td></td>' + num(t.paid, 'gE') + num(t.rem, 'c-net') + num(t.prev, 'gD') + num(t.ded, 'gD') + '<td class="ln-np"></td><td class="ln-np"></td></tr></tfoot></table>';
-if (!selL) { return h + '<div class="ln-hint ln-pays">' + T('Click a loan to see its payments') + '</div>'; }
-h += '<div class="ln-pays"><div class="ln-cap">' + T('Payments') + ' - ' + T('Loan') + ' ' + selL[0] + ' (' + esc(selL[1] || '') + ')</div><table class="pay-table ln-table"><thead><tr><th class="c-no">' + T('Loan') + '</th><th>' + T('Date') + '</th><th>' + T('Paid by') + '</th><th class="num">' + T('Amount') + '</th><th>' + T('Entry') + '</th></tr></thead><tbody>';
-shown = 0;
-for (i = 0; i < d.pays.length; i++) {
-p = d.pays[i];
-if (String(p[0]) !== String(w.sel)) { continue; }
-shown++;
-h += '<tr class="emp-row"><td class="c-no">' + p[0] + '</td><td class="num">' + dmy(p[1]) + '</td><td>' + T(KIND[p[3]] || p[3]) + '</td>' + num(p[2]) + '<td class="c-emp">' + (p[4] ? '<a href="javascript:void(0)" class="jme-link ln-ent" data-jme="' + esc(p[4]) + '">' + esc(p[4]) + '</a>' : (p[3] === 'P' ? T('With the payroll entry') : '<span class="st-bad">' + T('No entry') + '</span>')) + '</td></tr>';
-}
-if (!shown) { h += '<tr><td colspan="5" class="empty">' + T('No payments yet') + '</td></tr>'; }
-return h + '</tbody></table></div>';
+if (window.jmEmpLoans && ctx) { window.jmEmpLoans.open(emp, { byNo: 1, y: ctx.y, m: ctx.m, from: 'Employees loans statement' }); }
 }
 window.addEventListener('beforeprint', function () {
-var on = !!(ctx && ctx.el && ctx.el.querySelector('.ln-table')) && !document.body.classList.contains('pgw-printing');
-document.body.classList.toggle('ln-print', on || document.body.classList.contains('plw-printing'));
+var c = document.body.classList, on = !!(ctx && ctx.el && ctx.el.querySelector('.ln-table')) && !c.contains('pgw-printing') && !c.contains('jel-print') && !c.contains('jes-print');
+c.toggle('ln-print', on);
 }, false);
 window.addEventListener('afterprint', function () { document.body.classList.remove('ln-print'); }, false);
 function excel() {

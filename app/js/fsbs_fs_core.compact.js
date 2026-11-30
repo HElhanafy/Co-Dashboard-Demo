@@ -180,6 +180,7 @@ function render() {
 if (!api) { return; }
 var cols = buildCols();
 vals = call("compute", cols) || {};
+stMode(!!st.acc && !st.entry);
 if (st.entry) { renderEntry(); }
 else if (st.acc) { renderStmt(); }
 else if (st.drill) { renderDrill(cols); }
@@ -190,7 +191,7 @@ bodyClass("fs-cmp-total", cols.length === 1);
 $id("periodBadge").textContent = call("badge", cols) || periodTxt();
 var sc = call("scope") || "";
 $id("scopeBar").innerHTML = sc ? "Scope: <b>" + esc(sc) + "</b>" : "";
-$id("scopeBar").style.display = sc ? "" : "none";
+$id("scopeBar").style.display = sc && !(st.acc && !st.entry) ? "" : "none";
 $id("printFilters").innerHTML =
 "<b>Period:</b> " + esc(periodTxt()) + (sc ? '<span class="pf-sep">|</span><b>Scope:</b> ' + esc(sc) : "") +
 '<span class="pf-sep">|</span><b>Level:</b> ' + esc(levelTxt()) +
@@ -246,7 +247,7 @@ v: st.entry ? "EN" : st.acc ? "LS" : st.drill ? "DR" : "ST",
 title: stmtName(), level: levelTxt(), period: periodTxt(), scope: call("scope") || "", asof: META.asOf || "",
 cols: cols, lines: LINES, vals: vals, flip: cfg.negStyle === "flip", hide: cfg.hideZero || [], net: netLines(),
 line: st.drill ? LMAP[st.drill] : null, accs: st.drill && !st.acc ? drillRows(cols) : null,
-acc: st.acc, rows: st.acc && !st.entry && ST ? stmtRows() : null, c1n: c1n, c2n: c2n,
+acc: st.acc, rows: null, c1n: c1n, c2n: c2n,
 entry: st.entry, en: EN, file: fileStem() + ".xlsx"
 };
 window.fsXl(S);
@@ -435,96 +436,33 @@ return function () { goLevel(g); };
 }(cs[k].getAttribute("data-go")));
 }
 }
-function stmtPeriodTxt() {
-return (st.mF === st.mT ? MN[st.mF - 1]
-: MN[st.mF - 1] + "-" + MN[st.mT - 1]) + " " + st.yT;
-}
 function openStmt(acc) {
-var p = call("params") || {};
-$id("tableBody").innerHTML = LOAD;
-apex.server.process(cfg.ajax,
-{ x01: "stmt",
-x02: p.c1 || "", x03: p.c2 || "",
-x04: st.yT, x05: st.yT, x06: st.mF, x07: st.mT,
-x08: acc.a, x09: st.drill,
-x10: cfg.closing ? "1" : "0", x11: cfg.mode || "movement" },
-{ dataType: "json" }
-).done(function (d) {
-if (d.err) { alert(d.err); render(); return; }
-ST = d;
-if (!st.acc || st.acc.a !== acc.a) { stmtF = {}; }
-st.acc = acc;
-st.entry = null; EN = null;
+if (!window.jmGlStmt) { alert("The statement component did not load (page 0 region GL_STMT_P0_JS_PASTE)."); return; }
+st.acc = acc; st.entry = null; EN = null;
 render();
-}).fail(function () { alert("Request failed"); render(); });
 }
-var stmtF = {};
-function stmtRows() {
-var out = [], L = ST.lines || [], k, f;
-for (k = 0; k < L.length; k++) {
-var r = L[k], v = parseFloat(r.v) || 0,
-d0 = v > 0 ? v : 0,
-c0 = v < 0 ? -v : 0,
-ok = true;
-var vv = {
-dt: r.dt, no: r.no, ds: r.ds || "",
-c1: c1n(r.c1) + " " + r.c1, c2: c2n(r.c2) + " " + r.c2,
-dr: d0 ? fmt(d0) : "", cr: c0 ? fmt(c0) : ""
-};
-for (f in stmtF) {
-if (!stmtF[f]) { continue; }
-if (String(vv[f]).toLowerCase().indexOf(stmtF[f].toLowerCase()) < 0) {
-ok = false; break;
+function stDay(m, last) {
+var d = last ? new Date(st.yT, m, 0).getDate() : 1;
+return st.yT + "-" + (m < 10 ? "0" : "") + m + "-" + (d < 10 ? "0" : "") + d;
 }
-}
-if (ok) { out.push({ i: k, r: r, d0: d0, c0: c0, vals: vv }); }
-}
-return out;
-}
-function stmtBody() {
-var ln = LMAP[st.drill],
-rows2 = stmtRows(),
-b = "", dr = 0, cr = 0, k;
-for (k = 0; k < rows2.length; k++) {
-var x = rows2[k];
-dr += x.d0; cr += x.c0;
-var cc0 = x.r.n ? ' class="acct-code cell-click" title="Open journal entry"'
-: ' class="acct-code"';
-b += "<tr" + (x.r.n ? "" : ' class="open-row"') + ">" +
-"<td" + cc0 + ' data-i="' + x.i + '">' + esc(x.r.dt) + "</td>" +
-"<td" + cc0 + ' data-i="' + x.i + '">' + esc(x.r.no) + "</td>" +
-'<td class="fs-lbl">' + esc(x.r.ds) + "</td>" +
-'<td class="fs-lbl cc" title="' + esc(x.r.c1) + '">' + esc(c1n(x.r.c1)) + "</td>" +
-'<td class="fs-lbl cc" title="' + esc(x.r.c2) + '">' + esc(c2n(x.r.c2)) + "</td>" +
-'<td class="val dr">' + x.vals.dr + "</td>" +
-'<td class="val cr">' + x.vals.cr + "</td></tr>";
-}
-b += '<tr class="fs-total">' +
-'<td colspan="2">' + (ST.trunc ? "TRUNCATED AT 5000" : "") + "</td>" +
-'<td class="fs-lbl">' + esc(st.acc.n) +
-(rows2.length < (ST.lines || []).length
-? " (FILTERED " + rows2.length + "/" + ST.lines.length + ")" : "") +
-"</td><td></td><td></td>" +
-'<td class="val">' + fmt(dr) + '</td><td class="val">' + fmt(cr) + "</td></tr>";
-var net = (ln && ln.neg) ? dr - cr : cr - dr;
-b += '<tr class="fs-net"><td colspan="5" class="fs-lbl">NET</td>' +
-'<td class="val" colspan="2">' + fmtAcc(net) + "</td></tr>";
-$id("tableBody").innerHTML = b;
-var tds = $id("tableBody").querySelectorAll("td.cell-click");
-for (k = 0; k < tds.length; k++) {
-tds[k].onclick = (function (i) {
-return function () {
-openEntry(ST.lines[i].y, ST.lines[i].t, ST.lines[i].n);
-};
-}(parseInt(tds[k].getAttribute("data-i"), 10)));
-}
+var stKey = "";
+function stMode(on) {
+var p = $id("printTablePanel"), h = $id("glsHost"), k,
+l = [p.querySelector(".table-scroll"), $id("exportBox"), $id("tableSub"), $id("printFilters"), $id("fsNote"),
+$id("kpiRow"), $id("scopeBar"), $id("printDashBtn")];
+if (on && !h) { h = document.createElement("div"); h.id = "glsHost"; p.parentNode.insertBefore(h, p.nextSibling); }
+for (k = 0; k < l.length; k++) { if (l[k]) { l[k].style.display = on ? "none" : ""; } }
+if (h) { h.style.display = on ? "" : "none"; }
+if (!on && stKey) { stKey = ""; window.jmGlStmt.clear(h, ""); }
 }
 function renderStmt() {
-var ln = LMAP[st.drill],
-sep = '<span class="crumb-sep">' + String.fromCharCode(8250) + "</span>";
+var ln = LMAP[st.drill], p = call("params") || {},
+sep = '<span class="crumb-sep">' + String.fromCharCode(8250) + "</span>",
+o = { acc: st.acc.a, name: st.acc.n, from: stDay(st.mF, false), to: stDay(st.mT, true), c1: p.c1 || "", c2: p.c2 || "" }, key;
+if (!cfg.closing) { o.closing = 0; }
+if (cfg.mode !== "cumulative") { o.opening = 0; }
+if (st.drill === "SD" || st.drill === "GA") { o.line = st.drill; }
 $id("tableTitleText").textContent = st.acc.n;
-$id("tableSub").textContent =
-"Ledger statement " + stmtPeriodTxt() + " - " + (cfg.stmtSub || "");
 $id("backBtn").style.display = "";
 $id("crumbs").innerHTML =
 '<span class="crumb" data-go="root">' + esc(stmtName()) + "</span>" + sep +
@@ -532,28 +470,9 @@ $id("crumbs").innerHTML =
 esc(ln ? ln.lbl : "") + "</span>" + sep +
 '<span class="crumb last fs-lbl" style="direction:rtl">' + esc(st.acc.n) + "</span>";
 wireCrumbs();
-function fi(f, rtl) {
-return '<th class="flt-th"><input type="text" class="flt-in' +
-(rtl ? " flt-rtl" : "") + '" data-f="' + f +
-'" value="' + esc(stmtF[f] || "") + '"></th>';
-}
-$id("fsTable").className = "t-stmt";
-tableDir(true);
-$id("tableHead").innerHTML = titleRow(7) + "<tr>" +
-"<th>DATE</th><th>ENTRY</th><th>DESCRIPTION</th><th>COST 1</th><th>COST 2</th>" +
-'<th class="val">DEBIT</th><th class="val">CREDIT</th></tr>' +
-'<tr class="flt-row">' + fi("dt") + fi("no") + fi("ds", true) +
-fi("c1", true) + fi("c2", true) + fi("dr") + fi("cr") + "</tr>";
-var ins = $id("tableHead").querySelectorAll("input.flt-in"), k;
-for (k = 0; k < ins.length; k++) {
-ins[k].oninput = (function (el) {
-return function () {
-stmtF[el.getAttribute("data-f")] = el.value;
-stmtBody();
-};
-}(ins[k]));
-}
-stmtBody();
+$id("tableHead").innerHTML = ""; $id("tableBody").innerHTML = "";
+key = [o.acc, o.from, o.to, o.c1, o.c2, o.line || ""].join("|");
+if (key !== stKey) { stKey = key; window.jmGlStmt.draw($id("glsHost"), o); }
 }
 function openEntry(y, t, n) { if (window.jmEntry && window.jmEntry.open) { window.jmEntry.open(y, t, n); } }
 function renderEntry() {

@@ -172,17 +172,9 @@ if (view === 'TB') pushState();
 fetchStmt(acc);
 }
 function fetchStmt(acc) {
-apex.server.process('TB_AJAX', {
-x01: 'stmt', x02: FROM, x03: TO, x04: selC1, x05: effC2(), x06: acc
-}, {
-success: function (d) {
-if (d && d.err) { alert(d.err); return; }
-ST = d; stAcc = acc; view = 'ST'; EN = null;
-stFltReset();
+if (!window.jmGlStmt) { alert('The statement component did not load (page 0 region GL_STMT_P0_JS_PASTE).'); return; }
+stAcc = acc; view = 'ST'; EN = null;
 render();
-},
-error: function () { alert('Could not load the statement.'); }
-});
 }
 function openEntry(y, t, n) { if (window.jmEntry && window.jmEntry.open) { window.jmEntry.open(y, t, n); } }
 function paintTabs() {
@@ -206,6 +198,7 @@ render();
 });
 }
 }
+box.style.display = box.innerHTML ? '' : 'none';
 $('backBtn').style.display = stack.length ? '' : 'none';
 }
 function gotoScope(p) {
@@ -293,12 +286,7 @@ h = 'Journal Entry <b>' + esc(EN.ref) + '</b> &middot; ' + esc(EN.dt) +
 paintBal('ENTRY CHECK', okE ? 'BALANCED' : fmt(nv),
 okE ? 'v-ok' : 'v-neg', 'Entry ' + EN.ref + ' - debit minus credit');
 } else if (view === 'ST') {
-var cl = ST ? r2(ST.op + netOf(ST.lines)) : 0;
-h = 'Account Statement: <b>' + esc(pad(stAcc)) + ' ' + esc(nameOf(stAcc)) + '</b> &middot; ' +
-esc(lab(FROM)) + ' &#8594; ' + esc(lab(TO)) +
-' &middot; Cost: ' + esc(costText());
-paintBal('CLOSING BALANCE', fmt(cl), cl < -0.005 ? 'v-neg' : '',
-pad(stAcc) + ' - end of ' + lab(TO));
+h = '';
 } else {
 var t = totalsOf(grouped());
 var nAcc = 0;
@@ -346,107 +334,25 @@ var n = 0;
 for (var j = 0; j < lines.length; j++) n += lines[j].v;
 return r2(n);
 }
-var stFlt = { dt: '', no: '', ds: '', c1: '', c2: '', dr: '', cr: '' };
-function stFltReset() { stFlt = { dt: '', no: '', ds: '', c1: '', c2: '', dr: '', cr: '' }; }
-function stFlted() {
-return !!(stFlt.dt || stFlt.no || stFlt.ds || stFlt.c1 || stFlt.c2 || stFlt.dr || stFlt.cr);
+function mDay(m, last) {
+var d = last ? new Date(+m.slice(0, 4), +m.slice(4, 6), 0).getDate() : 1;
+return m.slice(0, 4) + '-' + m.slice(4, 6) + '-' + (d < 10 ? '0' : '') + d;
 }
-function stmtRows() {
-var out = [], j, L;
-var ft = stFlt.dt.toLowerCase();
-var fn = stFlt.no.toLowerCase(), fd = stFlt.ds.toLowerCase();
-var f1 = stFlt.c1.toLowerCase(), f2 = stFlt.c2.toLowerCase();
-var fr = stFlt.dr.replace(/,/g, ''), fc = stFlt.cr.replace(/,/g, '');
-for (j = 0; j < ST.lines.length; j++) {
-L = ST.lines[j];
-if (ft && L.dt.indexOf(ft) === -1) continue;
-if (fn && L.no.toLowerCase().indexOf(fn) === -1) continue;
-if (fd && String(L.ds || '').toLowerCase().indexOf(fd) === -1) continue;
-if (f1 && cName(C1MAP, L.c1).toLowerCase().indexOf(f1) === -1) continue;
-if (f2 && cName(C2MAP, L.c2).toLowerCase().indexOf(f2) === -1) continue;
-if (fr && (L.v <= 0 || L.v.toFixed(2).indexOf(fr) === -1)) continue;
-if (fc && (L.v >= 0 || (-L.v).toFixed(2).indexOf(fc) === -1)) continue;
-out.push(L);
+function stHost() {
+var h = $('glsHost'), p = $('printTablePanel');
+if (!h) { h = document.createElement('div'); h.id = 'glsHost'; p.parentNode.insertBefore(h, p.nextSibling); }
+return h;
 }
-return out;
-}
-function drawStmtBody() {
-var flt = stFlted();
-var list = flt ? stmtRows() : ST.lines;
-var bal = flt ? 0 : ST.op;
-var dr = flt ? 0 : (bal > 0 ? bal : 0);
-var cr = flt ? 0 : (bal < 0 ? -bal : 0);
-var html = '';
-var balCell = function (v) {
-return '<td class="num ' + (v >= 0 ? 'bal-pos' : 'bal-neg') + '">' + fmt(v) + '</td>';
-};
-if (!flt) {
-html += '<tr class="open-row"><td>' + FROM.slice(0, 4) + '-' + FROM.slice(4, 6) + '-01</td>' +
-'<td>' + DASH + '</td><td>Opening Balance</td><td>' + DASH + '</td><td>' + DASH + '</td>' +
-movCell(bal > 0 ? bal : 0) + movCell(bal < 0 ? -bal : 0) +
-balCell(bal) + '</tr>';
-}
-for (var j = 0; j < list.length; j++) {
-var L = list[j];
-bal = r2(bal + L.v);
-if (L.v > 0) dr += L.v; else cr += -L.v;
-html += '<tr class="drill-row st-row" data-y="' + L.y + '" data-no="' + esc(L.no) + '">' +
-'<td class="num">' + L.dt + '</td>' +
-'<td class="num">' + esc(L.no) + '</td>' +
-'<td>' + esc(L.ds || '') + '</td>' +
-'<td>' + (L.c1 === '0' ? '<span class="z">' + DASH + '</span>' : esc(cName(C1MAP, L.c1))) + '</td>' +
-'<td>' + (L.c2 === '0' ? '<span class="z">' + DASH + '</span>' : esc(cName(C2MAP, L.c2))) + '</td>' +
-movCell(L.v > 0 ? L.v : 0) + movCell(L.v < 0 ? -L.v : 0) +
-balCell(bal) + '</tr>';
-}
-html += '<tr class="total-row"><td colspan="5">' + (flt ? 'FILTERED TOTAL' : 'TOTAL') + '</td>' +
-'<td class="num">' + fmt(dr) + '</td><td class="num">' + fmt(cr) + '</td>' +
-balCell(bal) + '</tr>';
-$('tableBody').className = 'st-body';
-$('tableBody').innerHTML = html;
-var goEntry = function () {
-var tr = this.parentNode;
-var p = tr.dataset.no.split('/');
-openEntry(tr.dataset.y, p[0], p[1], tr.dataset.no);
-};
-var sts = document.querySelectorAll('#tableBody tr.st-row');
-for (var x = 0; x < sts.length; x++) {
-var cs = sts[x].querySelectorAll('td');
-cs[0].addEventListener('click', goEntry);
-cs[1].addEventListener('click', goEntry);
-}
-$('tableSub').textContent = flt
-? list.length + ' of ' + ST.lines.length + ' entries - filtered slice, balance restarts at 0'
-: ST.lines.length + ' entries - click a date or entry no for its journal entry' +
-(ST.trunc ? ' - TRUNCATED at 5000 - narrow the period' : '');
-if (flt) paintBal('FILTERED BALANCE', fmt(bal),
-bal < -0.005 ? 'v-neg' : '',
-list.length + ' of ' + ST.lines.length + ' entries');
-else paintBal('CLOSING BALANCE', fmt(bal),
-bal < -0.005 ? 'v-neg' : '',
-pad(stAcc) + ' - end of ' + lab(TO));
-}
-function fltTh(f) {
-return '<th><input type="text" class="flt-inp" data-f="' + f +
-'" value="' + esc(stFlt[f]) + '"></th>';
+function stMode(on) {
+var p = $('printTablePanel'), l = [p.querySelector('.table-scroll'), $('exportBox'), $('tableSub'), $('scopeBar'), document.querySelector('.bal-card'), $('printDashBtn'), p.querySelector('.panel-note')], j, h = $('glsHost');
+for (j = 0; j < l.length; j++) { if (l[j]) l[j].style.display = on ? 'none' : ''; }
+if (h) h.style.display = on ? '' : 'none';
+if (!on && h && h.firstChild && window.jmGlStmt) window.jmGlStmt.clear(h, '');
 }
 function drawStmt() {
-$('tableHead').innerHTML =
-'<tr class="print-title-row"><th colspan="8">' + printTitle() + '</th></tr>' +
-'<tr><th>DATE</th><th>ENTRY</th><th>DESCRIPTION</th><th>COST 1</th><th>COST 2</th>' +
-'<th class="num">DEBIT</th><th class="num">CREDIT</th><th class="num">BALANCE</th></tr>' +
-'<tr class="flt-row">' + fltTh('dt') + fltTh('no') + fltTh('ds') + fltTh('c1') + fltTh('c2') +
-fltTh('dr') + fltTh('cr') +
-'<th class="flt-note">totals follow the filter</th></tr>';
-var ins = document.querySelectorAll('#tableHead .flt-inp');
-for (var j = 0; j < ins.length; j++) {
-ins[j].addEventListener('input', function () {
-stFlt[this.dataset.f] = this.value.trim();
-drawStmtBody();
-});
-}
-drawStmtBody();
-$('tableTitleText').textContent = 'Account Statement - ' + pad(stAcc);
+$('tableHead').innerHTML = ''; $('tableBody').innerHTML = '';
+$('tableTitleText').textContent = (window.jmT ? window.jmT('Account Statement') : 'Account Statement') + ' - ' + pad(stAcc);
+window.jmGlStmt.draw(stHost(), { acc: pad(stAcc), name: nameOf(stAcc), from: mDay(FROM, false), to: mDay(TO, true), c1: selC1, c2: effC2() });
 }
 function drawEntry() {
 $('tableHead').innerHTML =
@@ -818,9 +724,9 @@ function printTable() { runPrint('print-mode-table', fileStem()); }
 $('printDashBtn').addEventListener('click', function () { runPrint(null, fileStem() + '_Dashboard'); });
 function excel() {
 if (!window.tbXl) return;
-var list = view === 'TB' ? sortList(grouped()) : view === 'ST' ? (stFlted() ? stmtRows() : ST.lines) : EN.lines;
+var list = view === 'TB' ? sortList(grouped()) : EN.lines;
 window.tbXl({
-v: view, list: list, tot: view === 'TB' ? totalsOf(list) : null, flt: view === 'ST' && stFlted(), op: ST ? ST.op : 0,
+v: view, list: list, tot: view === 'TB' ? totalsOf(list) : null, flt: false, op: 0,
 pad: pad, name: nameOf,
 c1: function (c) { return c === '0' ? '' : cName(C1MAP, c); }, c2: function (c) { return c === '0' ? '' : cName(C2MAP, c); },
 ref: EN ? EN.ref : '', edt: EN ? EN.dt : '', eds: EN ? EN.ds : '', acc: stAcc,
@@ -844,6 +750,7 @@ function render() {
 if (view === 'TB' && costActive()) end = MAXEND;
 fillC1(); fillC2A(); fillC2B();
 paintTabs(); paintCrumbs(); buildPrintFilters(); paintKpis(); paintBadge(); paintExport();
+stMode(view === 'ST');
 if (view === 'EN') drawEntry(); else if (view === 'ST') drawStmt(); else drawTB();
 }
 fillYears();

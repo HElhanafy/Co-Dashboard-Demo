@@ -116,6 +116,9 @@
         return adj;
     }
 
+    // the same virtual close for the shared statement (GL_STMT_AJAX in srv_fs.js): a P&L account is reached through CY, retained earnings through BT
+    (H.LG = H.LG || {}).glOpen = function (acc, yf) { return openAdj(acc, { x09: H.LG.isPL(acc) ? 'CY' : acc === RE ? 'BT' : '' }, yf); };
+
     window.DEMO_RENDERERS.fsbs = function () { return H.LG.fsIslands(); };
 
     S.BS_AJAX = function (p) {

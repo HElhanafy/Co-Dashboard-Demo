@@ -106,6 +106,32 @@
         return { lines: out, trunc: cnt >= 5000 ? 1 : 0 };
     };
 
+    // GL_STMT_AJAX (the shared account statement window.jmGlStmt on GLST, TB, FSIS, FSBS): dims = pick lists, stmt = day window
+    // with an opening balance (x10 = '0' leaves it out), batches by x07 / x08; rows = [date, year, type, no, description, cc1, cc2, value]
+    window.DEMO_SRV.GL_STMT_AJAX = function (p) {
+        if (p.x01 === 'dims') {
+            var ba = G.byAcct(), k = function (c) { return [c.c, c.n, c.n, c.lv]; };
+            return { ok: 1, acc: D.accounts.filter(function (a) { return ba[a[0]]; }).map(function (a) { return [a[0], a[1], a[1]]; }),
+                c1: G.cost1().map(k), c2: G.cost2().map(k) };
+        }
+        if (p.x01 !== 'stmt') return { error: 'unknown action' };
+        var acc = String(p.x02 || ''), from = String(p.x03 || ''), to = String(p.x04 || '');
+        if (!/^[0-9]{1,15}$/.test(acc)) return { error: 'bad account' };
+        var e = G.costErr(p.x05, p.x06); if (e) return { error: e };
+        var cf = G.costFn(p.x05, p.x06), opn = p.x10 !== '0', off = +p.x07 || 0, lim = Math.min(Math.max(+p.x08 || 500, 1), 5000),
+            open = 0, dr = 0, cr = 0, nd = 0, nc = 0, all = [];
+        (G.byAcct()[acc] || []).forEach(function (l) {
+            if (!cf(l) || l.d > to) return;
+            if (l.d < from) { if (opn) open += l.v; return; }
+            all.push(l);
+            if (l.v > 0) { dr += l.v; nd++; } else if (l.v < 0) { cr -= l.v; nc++; }
+        });
+        if (opn && G.glOpen) open += G.glOpen(acc, +from.slice(0, 4));
+        return { ok: 1, acc: acc, from: from, to: to, open: H.r2(open), dr: H.r2(dr), cr: H.r2(cr), nd: nd, nc: nc, n: all.length, off: off,
+            more: off + lim < all.length ? 1 : 0,
+            rows: all.slice(off, off + lim).map(function (l) { return [l.d, l.y, l.t, l.n, l.ds, l.c1 || '0', l.c2 || '0', H.r2(l.v)]; }) };
+    };
+
     // fs-meta / fs-cost islands shared by FSIS and FSBS
     G.fsIslands = function () {
         return [{ id: 'fs-cost1', data: G.cost1() }, { id: 'fs-cost2', data: G.cost2() }, { id: 'fs-clevels', data: G.clev },

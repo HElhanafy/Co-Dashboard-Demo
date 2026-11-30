@@ -63,6 +63,34 @@
                 .sort(function (a, b) { return last[a] < last[b] ? 1 : last[a] > last[b] ? -1 : (a < b ? -1 : 1); })
                 .slice(0, 20).map(function (k) { return [String(k), H.item[k][1]]; }) };
         }
+        /* sl . days (page DAILY, 30/11/2026): the salesmen that hold invoices, and one salesman day by day = the documents and the net of docs */
+        if (cmd === 'sl') {
+            var has = {};
+            D.inv.forEach(function (r) { if (r[14] === 'I') has[r[5]] = 1; });
+            return { rows: Object.keys(has).filter(function (k) { return H.rep[k]; })
+                .sort(function (a, b) { return (+a || 0) - (+b || 0) || (a < b ? -1 : 1); })
+                .map(function (k) { return [String(H.rep[k][0]), H.rep[k][1]]; }) };
+        }
+        if (cmd === 'days') {
+            var dFrom = p.x02 || '', dTo = p.x03 || '', dSm = ',' + (p.x04 || '') + ',', dm = {}, dL = lines('invL', D.invL);
+            if (!dFrom || !dTo || dSm === ',,') return { error: 'period' };
+            D.inv.forEach(function (r) {
+                var k = r[2].slice(0, 10), ld = 0, x;
+                if (r[14] !== 'I' || k < dFrom || k > dTo || dSm.indexOf(',' + r[5] + ',') < 0) return;
+                (dL[r[0]] || []).forEach(function (l) { ld += l[7]; });
+                x = dm[k] || (dm[k] = [k, 0, 0, 0, 0, 0, 0]);
+                x[2]++; x[5] += r[8] - ld - (r[15] || 0);
+            });
+            D.ret.forEach(function (r) {
+                var k = r[2].slice(0, 10), x;
+                if (k < dFrom || k > dTo || dSm.indexOf(',' + r[4] + ',') < 0) return;
+                x = dm[k] || (dm[k] = [k, 0, 0, 0, 0, 0, 0]);
+                x[3]++; x[6] -= r[8];
+            });
+            var fsm = (p.x04 || '').split(',')[0];
+            return { ok: 1, now: now(), sm: p.x04, sn: H.rep[fsm] ? H.rep[fsm][1] : fsm, from: dFrom, to: dTo,
+                days: Object.keys(dm).sort().map(function (k) { var x = dm[k]; x[5] = H.r2(x[5]); x[6] = H.r2(x[6]); return x; }) };
+        }
         if (cmd === 'docs') {
             var from = p.x02 || '0000-00', to = p.x03 || '9999-99', sm = p.x04 || '', cu = p.x05 || '', ik = p.x06 || '';
             if (!sm && !cu && !ik) return { error: 'scope' };

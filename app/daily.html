@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Sales - Co. Dashboard</title>
+<script src="../theme/theme.js"></script>
+<link rel="stylesheet" href="../theme/THEME.css">
+<link rel="stylesheet" href="../shim/base.css">
+<link rel="stylesheet" href="css/p0_jm_tokens.compact.css">
+<link rel="stylesheet" href="css/p0_sidebar.compact.css">
+<link rel="stylesheet" href="css/p0_sales.doc.compact.css">
+<link rel="stylesheet" href="css/daily_daily.compact.css">
+<link rel="stylesheet" href="../shim/responsive.css">
+<script src="../data/load.js"></script>
+<script src="../shim/nav.js"></script>
+<script src="../shim/apex.js"></script>
+<script src="../shim/srv_core.js"></script>
+<script src="../shim/srv_shared.js"></script>
+<script src="../shim/srv_daily.js"></script>
+<script src="js/daily_daily.fg.compact.js"></script>
+</head>
+<body data-alias="DAILY">
+<script src="../shim/shell.js"></script>
+<script src="../shim/i18n.js"></script>
+<div class="t-Body" id="top"><div class="t-Body-main"><div class="t-Body-content">
+<!-- DAILY.HTML - page DAILY (item 106), Static Content region: daily sales of one salesman, a row per day of the range; filters and cards in the look of the account statement (item 605) - 30/11/2026 -->
+<div class="wrap">
+    <div class="dash-header">
+        <div class="brand">
+            <div class="mark">D</div>
+            <h1>Daily Sales</h1>
+        </div>
+        <div class="asof-line fresh" id="asOfLine">Live data</div>
+    </div>
+
+    <div class="filters" id="dyFilters">
+        <div class="f-sec f-sm">
+            <div class="f-head">
+                <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+                <span>Salesman</span>
+            </div>
+            <div class="f-body">
+                <div class="search-select" id="dySmBox">
+                    <svg class="ss-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="dySmInput" autocomplete="off" placeholder="Search by name or code">
+                    <button type="button" class="clear-btn" id="dySmClear" style="display:none">&times;</button>
+                    <div class="ss-menu" id="dySmMenu"></div>
+                </div>
+            </div>
+        </div>
+        <div class="f-sec f-per">
+            <div class="f-head">
+                <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>
+                <span>Period</span>
+                <span class="quick" id="dyQuick"><button type="button" data-q="T">Today</button><button type="button" data-q="M" class="on">This month</button><button type="button" data-q="P">Last month</button></span>
+            </div>
+            <div class="f-body">
+                <div class="filter-group"><label for="dyFrom">From</label><input type="date" class="fld" id="dyFrom" min="2023-01-01"></div>
+                <span class="f-arrow">&rarr;</span>
+                <div class="filter-group"><label for="dyTo">To</label><input type="date" class="fld" id="dyTo" min="2023-01-01"></div>
+            </div>
+        </div>
+        <div class="run-box"><button type="button" class="btn-reset" id="resetBtn">Reset</button></div>
+    </div>
+
+    <div class="kpi-row" id="dyKpis" style="display:none">
+        <div class="kpi k-net">
+            <div class="k-top"><span class="k-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></span><span class="label">Net sales</span></div>
+            <div class="value" id="kNet"></div><div class="sub" id="kNetS"></div>
+        </div>
+        <div class="kpi k-cash">
+            <div class="k-top"><span class="k-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><line x1="6" y1="12" x2="6.01" y2="12"></line><line x1="18" y1="12" x2="18.01" y2="12"></line></svg></span><span class="label">Cash sales</span></div>
+            <div class="value" id="kCash"></div><div class="sub" id="kCashS"></div>
+        </div>
+        <div class="kpi k-credit">
+            <div class="k-top"><span class="k-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></span><span class="label">Credit sales</span></div>
+            <div class="value" id="kCredit"></div><div class="sub" id="kCreditS"></div>
+        </div>
+        <div class="kpi k-ret">
+            <div class="k-top"><span class="k-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg></span><span class="label">Returns</span></div>
+            <div class="value" id="kRet"></div><div class="sub" id="kRetS"></div>
+        </div>
+    </div>
+
+    <div class="panel" id="printTablePanel">
+        <div class="table-header-row">
+            <div>
+                <h3><span class="dot"></span> <span id="tableTitleText">Days of the period</span></h3>
+                <div class="panel-sub" id="tableSub"></div>
+            </div>
+            <div class="table-tools"><span id="exportBox"></span></div>
+        </div>
+        <div class="print-filters" id="printFilters"></div>
+        <div class="table-scroll">
+            <table id="dyTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <div id="tableLoader" class="table-loader">Choose the salesman</div>
+    </div>
+</div>
+
+</div></div></div>
+<footer class="t-Footer"><div class="t-Footer-top"><a href="#top" class="t-Footer-topButton" title="Back to top"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="18 15 12 9 6 15"></polyline></svg></a></div></footer>
+<script src="js/p0_sidebar.compact.js"></script>
+<script src="js/p0_sales.doc.compact.js"></script>
+<script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/daily_daily.compact.js"></script>
+<script src="../shim/responsive.js"></script>
+</body></html>

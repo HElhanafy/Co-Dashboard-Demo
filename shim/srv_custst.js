@@ -136,7 +136,7 @@
             });
             if (Math.abs(o) < 0.005 && !n) return;
             var a = aging(c[0]);
-            cust.push([c[0], c[1], 0, c[6], c[5], c[7], r2(o), r2(dr), r2(cr), n, 0, 0].concat(a));
+            cust.push([c[0], c[1], c[5] ? 0 : 1, c[6], c[5], c[7], r2(o), r2(dr), r2(cr), n, 0, 0].concat(a));
             if (!sm[c[7]]) sm[c[7]] = smRow(c[7]);
         });
         cust.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] < b[0] ? -1 : 1; });
@@ -153,7 +153,7 @@
             rows.push([m.d, m.k, m.ar, m.id, m.br, 1, m.st, m.ss, m.doc, m.desc, r2(m.dr), r2(m.cr), 1, m.days,
                 m.e ? m.e[0] : null, m.e ? m.e[1] : null, m.e ? m.e[2] : null, m.dr ? (R.open[m.key] || 0) : 0, m.pm]);
         });
-        return { ok: 1, asof: H.asOf, from: dt.f, to: dt.t, c: [c[0], c[1], c[1], 0, c[6], c[5], c[7], repName(c[7]), s[1], s[2]],
+        return { ok: 1, asof: H.asOf, from: dt.f, to: dt.t, c: [c[0], c[1], c[1], c[5] ? 0 : 1, c[6], c[5], c[7], repName(c[7]), s[1], s[2]],
             open: r2(o), ag: aging(c[0]), rows: rows, pend: [] };
     }
 

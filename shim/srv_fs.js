@@ -110,11 +110,13 @@
     // with an opening balance (x10 = '0' leaves it out), batches by x07 / x08; rows = [date, year, type, no, description, cc1, cc2, value]
     window.DEMO_SRV.GL_STMT_AJAX = function (p) {
         if (p.x01 === 'dims') {
-            var ba = G.byAcct(), k = function (c) { return [c.c, c.n, c.n, c.lv]; };
-            return { ok: 1, acc: D.accounts.filter(function (a) { return ba[a[0]]; }).map(function (a) { return [a[0], a[1], a[1]]; }),
+            var ba = G.byAcct(), T = function (n) { return window.jmT ? window.jmT(n) : n; }, k = function (c) { return [c.c, T(c.n), c.n, c.lv]; };
+            return { ok: 1, acc: D.accounts.filter(function (a) { return ba[a[0]]; }).map(function (a) { return [a[0], T(a[1]), a[1]]; }),
                 c1: G.cost1().map(k), c2: G.cost2().map(k) };
         }
         if (p.x01 !== 'stmt') return { error: 'unknown action' };
+        // the component names a centre by its 9-digit code (the live codes): the short demo codes are padded the same way
+        function p9(c) { c = String(c || ''); if (!c) return '0'; while (c.length < 9) c += '0'; return c; }
         var acc = String(p.x02 || ''), from = String(p.x03 || ''), to = String(p.x04 || '');
         if (!/^[0-9]{1,15}$/.test(acc)) return { error: 'bad account' };
         var e = G.costErr(p.x05, p.x06); if (e) return { error: e };
@@ -129,7 +131,7 @@
         if (opn && G.glOpen) open += G.glOpen(acc, +from.slice(0, 4));
         return { ok: 1, acc: acc, from: from, to: to, open: H.r2(open), dr: H.r2(dr), cr: H.r2(cr), nd: nd, nc: nc, n: all.length, off: off,
             more: off + lim < all.length ? 1 : 0,
-            rows: all.slice(off, off + lim).map(function (l) { return [l.d, l.y, l.t, l.n, l.ds, l.c1 || '0', l.c2 || '0', H.r2(l.v)]; }) };
+            rows: all.slice(off, off + lim).map(function (l) { return [l.d, l.y, l.t, l.n, l.ds, p9(l.c1), p9(l.c2), H.r2(l.v)]; }) };
     };
 
     // fs-meta / fs-cost islands shared by FSIS and FSBS

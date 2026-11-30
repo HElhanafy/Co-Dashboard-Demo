@@ -68,8 +68,8 @@
             if (!sm && !cu && !ik) return { error: 'scope' };
             var docs = [], invL = lines('invL', D.invL), retL = lines('retL', D.retL);
             D.inv.forEach(function (r) {
-                var m = r[2].slice(0, 7);
-                if (r[14] !== 'I' || m < from || m > to || (sm && r[5] !== sm) || (cu && r[4] !== cu)) return;
+                var m = r[2].slice(0, from.length), m2 = r[2].slice(0, to.length);
+                if (r[14] !== 'I' || m < from || m2 > to || (sm && r[5] !== sm) || (cu && r[4] !== cu)) return;
                 var rp = H.rep[r[5]], c = H.cust[r[4]], ld = 0, n = {}, iq = 0, ig = 0, id = 0, ic2 = 0;
                 (invL[r[0]] || []).forEach(function (l) { ld += l[7]; n[l[1]] = 1; if (ik && l[1] === ik) { iq += l[4]; ig += l[6]; id += l[7]; ic2 += l[8]; } });
                 if (ik && !iq) return;
@@ -78,8 +78,8 @@
                     ik ? H.r2((ig - id) * D.meta.vat) : null]);
             });
             D.ret.forEach(function (r) {
-                var m = r[2].slice(0, 7);
-                if (m < from || m > to || (sm && r[4] !== sm) || (cu && r[3] !== cu)) return;
+                var m = r[2].slice(0, from.length), m2 = r[2].slice(0, to.length);
+                if (m < from || m2 > to || (sm && r[4] !== sm) || (cu && r[3] !== cu)) return;
                 var rp = H.rep[r[4]], c = H.cust[r[3]], ls = retL[r[0]] || [], iq = 0, ig = 0, ic2 = 0;
                 if (ik) { ls.forEach(function (l) { if (l[1] === ik) { iq += l[4]; ig += l[6]; ic2 += l[7]; } }); if (!iq) return; }
                 docs.push([T_RET, r[0], r[1], r[2], 0, 1, rp[0], rp[1], c[0], c[1], ls.length,

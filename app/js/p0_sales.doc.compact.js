@@ -20,6 +20,12 @@ function zero(n) { return Math.round((+n || 0) * 100) ? fm(n) : '<span class="z"
 function dmy(s) { return s ? String(s).substr(8, 2) + '/' + String(s).substr(5, 2) + '/' + String(s).substr(0, 4) : ''; }
 function mmyyyy(s) { return s ? String(s).substr(5, 2) + '/' + String(s).substr(0, 4) : ''; }
 function docNo(h) { return h.t + ' / ' + h.s; }
+function dayFrom(s) { s = String(s || ''); return s.length === 7 ? s + '-01' : s; }
+function dayTo(s) { s = String(s || ''); return s.length === 7 ? s + '-' + new Date(+s.substr(0, 4), +s.substr(5, 2), 0).getDate() : s; }
+function perTxt(sc) {
+if (String(sc.from).length === 7 && String(sc.to).length === 7) { return sc.from === sc.to ? mmyyyy(sc.from) : mmyyyy(sc.from) + ' - ' + mmyyyy(sc.to); }
+return dayFrom(sc.from) === dayTo(sc.to) ? dmy(dayFrom(sc.from)) : dmy(dayFrom(sc.from)) + ' - ' + dmy(dayTo(sc.to));
+}
 function hasCls(c) { return new RegExp('(^|\\s)' + c + '(\\s|$)').test(document.body.className); }
 function addCls(c) { if (!hasCls(c)) { document.body.className += ' ' + c; } }
 function delCls(c) { document.body.className = document.body.className.replace(new RegExp('(^|\\s)' + c + '(?=\\s|$)', 'g'), ''); }
@@ -43,6 +49,7 @@ P.id = 'sdPanel';
 w.appendChild(P);
 }
 P.addEventListener('click', onClick);
+P.addEventListener('change', onChange);
 return P;
 }
 function arcBtn() {
@@ -212,7 +219,7 @@ var sc = L.data.scope, h = '<div class="sd-oh"><div class="sd-band">';
 h += '<div class="sd-b"><small>Sales documents of ' + (sc.cu ? 'customer' : 'salesman') + '</small><div class="sd-big" dir="auto">' + esc(sc.cu ? sc.cn : sc.sn) + '</div>'
 + '<span class="sd-code w">' + esc(sc.cu ? sc.cu : sc.sm) + '</span></div>';
 if (sc.cu && sc.sm) { h += '<div class="sd-b"><small>Salesman</small><div dir="auto">' + esc(sc.sn) + '</div><span class="sd-code w">' + esc(sc.sm) + '</span></div>'; }
-h += '<div class="sd-b"><small>Period</small><div>' + (sc.from === sc.to ? mmyyyy(sc.from) : mmyyyy(sc.from) + ' - ' + mmyyyy(sc.to)) + '</div></div>';
+h += '<div class="sd-b"><small>Period</small><div>' + perTxt(sc) + '</div></div>';
 h += '<div class="sd-b"><small>Cash</small><div>' + TA.cash + '</div></div>';
 h += '<div class="sd-b"><small class="sd-cc">Credit</small><div>' + TA.credit + '</div></div>';
 h += '<div class="sd-b"><small>Returns</small><div>' + TA.ret + '</div></div>';
@@ -223,7 +230,9 @@ h += '</div>';
 return h;
 }
 function listChips(L, TA) {
-var C = [['all', 'All', TA.n], ['cash', 'Cash', TA.cash], ['credit', 'Credit', TA.credit], ['ret', 'Returns', TA.ret]], i, h = '<div class="sl-tools"><div class="sd-h4">Documents</div><div class="sl-chips">';
+var C = [['all', 'All', TA.n], ['cash', 'Cash', TA.cash], ['credit', 'Credit', TA.credit], ['ret', 'Returns', TA.ret]], i, h = '<div class="sl-tools"><div class="sd-h4">Documents</div>'
++ '<div class="sl-dates"><label>From</label><input type="date" data-sd-date="from" min="2023-01-01" value="' + dayFrom(L.sc.from) + '">'
++ '<label>To</label><input type="date" data-sd-date="to" min="2023-01-01" value="' + dayTo(L.sc.to) + '"></div><div class="sl-chips">';
 if (+L.data.cost === 1) { C.push(['fl', 'Flagged', TA.fl]); }
 for (i = 0; i < C.length; i++) { h += '<span class="sl-chip' + (L.f === C[i][0] ? ' on' : '') + '" data-sd="filter" data-f="' + C[i][0] + '">' + C[i][1] + '<b>' + C[i][2] + '</b></span>'; }
 return h + '</div></div>';
@@ -350,6 +359,15 @@ function pick(e, a) {
 var t = e.target;
 while (t && t !== P) { if (t.getAttribute && t.getAttribute(a) !== null) { return t; } t = t.parentNode; }
 return null;
+}
+function onChange(e) {
+var cur = STACK[STACK.length - 1], a, b, x;
+if (!cur || cur.k !== 'list' || !e.target.getAttribute || e.target.getAttribute('data-sd-date') === null) { return; }
+a = P.querySelector('[data-sd-date="from"]').value; b = P.querySelector('[data-sd-date="to"]').value;
+if (!/^\d{4}-\d\d-\d\d$/.test(a) || !/^\d{4}-\d\d-\d\d$/.test(b) || a < '2023-01-01') { return; }
+if (a > b) { x = a; a = b; b = x; }
+cur.sc.from = a; cur.sc.to = b; cur.data = null;
+load();
 }
 function onClick(e) {
 var t = pick(e, 'data-sd'), a, cur = STACK[STACK.length - 1], i;

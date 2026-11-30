@@ -117,6 +117,7 @@ html[dir=rtl] #lpTable tbody tr.lp-last td:first-child { box-shadow: inset -3px 
 #lpTable td.lp-inc { font-weight: 700; }
 #lpTable.novat .lp-v { display: none; }
 .lp-dpct { color: var(--muted); font-size: var(--fs-hint); margin-inline-start: 6px; }
+.lp-u { color: var(--muted); font-size: var(--fs-hint); font-weight: 600; }
 .lp-z { color: #b6bbd0; }
 .sl-tag { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: var(--fs-th); font-weight: 700; letter-spacing: .04em; }
 .sl-tag.cash { background: #e3f3ea; color: var(--good); }

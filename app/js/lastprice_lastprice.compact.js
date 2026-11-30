@@ -1,6 +1,6 @@
 window.addEventListener("DOMContentLoaded",function(){
 (function () {
-    var CUST = null, ITEM = null, ROWS = [], OPEN = false, SHOW = 3;
+    var CUST = null, ITEM = null, ROWS = [], OPEN = false, SHOW = 3, DU = '';
     var SEP = String.fromCharCode(8250);
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
@@ -16,12 +16,12 @@ window.addEventListener("DOMContentLoaded",function(){
         $('lpTableBox').style.display = 'none'; $('lpMoreBox').style.display = 'none'; $('lpKpis').style.display = 'none';
     }
     function kpis() {
-        var i, r, lo = ROWS[0], hi = ROWS[0], q = 0, L = ROWS[0];
-        for (i = 0; i < ROWS.length; i++) { r = ROWS[i]; q += r.q; if (r.net < lo.net) { lo = r; } if (r.net > hi.net) { hi = r; } }
-        $('lpK1').textContent = f2(L.net); $('lpK1s').innerHTML = '<span>' + dmy(L.d) + '</span>' + (ROWS[1] ? chg(L.net, ROWS[1].net) : '');
-        $('lpK2').textContent = f2(lo.net); $('lpK2s').innerHTML = '<span>' + dmy(lo.d) + '</span>';
-        $('lpK3').textContent = f2(hi.net); $('lpK3s').innerHTML = '<span>' + dmy(hi.d) + '</span>';
-        $('lpK4').textContent = ROWS.length; $('lpK4s').innerHTML = '<span>Qty</span> <span>' + fq(q) + '</span>';
+        var i, r, lo = ROWS[0], hi = ROWS[0], q = 0, L = ROWS[0], u = DU ? ' <span class="lp-u">' + esc(DU) + '</span>' : '';
+        for (i = 0; i < ROWS.length; i++) { r = ROWS[i]; q += r.dq; if (r.dnet < lo.dnet) { lo = r; } if (r.dnet > hi.dnet) { hi = r; } }
+        $('lpK1').textContent = f2(L.dnet); $('lpK1s').innerHTML = '<span>' + dmy(L.d) + '</span>' + u + (ROWS[1] ? chg(L.dp0, ROWS[1].dp0) : '');
+        $('lpK2').textContent = f2(lo.dnet); $('lpK2s').innerHTML = '<span>' + dmy(lo.d) + '</span>' + u;
+        $('lpK3').textContent = f2(hi.dnet); $('lpK3s').innerHTML = '<span>' + dmy(hi.d) + '</span>' + u;
+        $('lpK4').textContent = ROWS.length; $('lpK4s').innerHTML = '<span>Qty</span> <span>' + fq(q) + '</span>' + u;
         $('lpKpis').style.display = '';
     }
     function picker(key, cmd, onPick, x03) {
@@ -79,16 +79,20 @@ window.addEventListener("DOMContentLoaded",function(){
         msg('Loading...');
         var c = CUST.c, it = ITEM.c;
         call({ x01: 'docs', x02: '2023-01', x03: ym(new Date()), x05: c, x06: it }, function (d) {
-            var i, r, q, g, hs, disc, out = [];
+            var i, r, q, g, hs, disc, df, dq, un, out = [];
             if (!CUST || !ITEM || CUST.c !== c || ITEM.c !== it) { return; }
             if (!d || d.error) { msg(d && d.error === 'not allowed' ? 'Not allowed' : 'Could not load the invoices'); return; }
+            df = d.scope && +d.scope.df > 0 ? +d.scope.df : 1; DU = (d.scope && d.scope.du) || '';
             for (i = (d.docs || []).length - 1; i >= 0; i--) {
                 r = d.docs[i];
                 if (r[5] === 1) { continue; }
                 q = +r[15] || 0; g = +r[16] || 0;
                 hs = +r[11] ? (+r[13] || 0) * g / +r[11] : 0;
                 disc = (+r[17] || 0) + hs;
-                out.push({ t: r[0], s: r[1], doc: r[2], d: r[3], cash: +r[4] === 1, q: q, p: q ? g / q : 0, disc: disc, dp: g ? disc / g * 100 : 0, net: q ? (g - disc) / q : 0, vat: q ? (+r[19] || 0) / q : 0 });
+                dq = +r[20] ? +r[20] / df : q; un = r[21];
+                if (!un && r.length > 21) { q = dq; un = DU; }
+                out.push({ t: r[0], s: r[1], doc: r[2], d: r[3], cash: +r[4] === 1, u: un || '', q: q, p: q ? g / q : 0, disc: disc, dp: g ? disc / g * 100 : 0, net: q ? (g - disc) / q : 0, vat: q ? (+r[19] || 0) / q : 0,
+                           dq: dq, dp0: dq ? g / dq : 0, dnet: dq ? (g - disc) / dq : 0 });
             }
             ROWS = out;
             if (d.now) { $('lpAsOf').textContent = 'Live data - ' + d.now; }
@@ -111,9 +115,9 @@ window.addEventListener("DOMContentLoaded",function(){
             h += '<tr class="lp-row' + (i === 0 ? ' lp-last' : '') + '" data-i="' + i + '"><td class="mut lp-n">' + (i + 1) + '</td><td>' + dmy(r.d) + '</td>'
                + '<td class="docn">' + r.t + ' / ' + r.s + '</td><td class="num mut">' + esc(r.doc) + '</td>'
                + '<td><span class="sl-tag ' + (r.cash ? 'cash' : 'credit') + '">' + (r.cash ? 'CASH' : 'CREDIT') + '</span></td>'
-               + '<td class="num">' + fq(r.q) + '</td><td class="num">' + f2(r.p) + '</td>'
+               + '<td>' + esc(r.u) + '</td><td class="num">' + fq(r.q) + '</td><td class="num">' + f2(r.p) + '</td>'
                + '<td class="num">' + (Math.round(r.disc * 100) ? f2(r.q ? r.disc / r.q : 0) + '<span class="lp-dpct">' + r.dp.toFixed(1) + '%</span>' : '<span class="lp-z">&mdash;</span>') + '</td>'
-               + '<td class="num lp-net">' + f2(r.net) + '</td><td class="num lp-v">' + (Math.round(r.vat * 100) ? f2(r.vat) : '<span class="lp-z">&mdash;</span>') + '</td><td class="num lp-v lp-inc">' + f2(r.net + r.vat) + '</td><td class="num">' + chg(r.net, ROWS[i + 1] ? ROWS[i + 1].net : 0) + '</td></tr>';
+               + '<td class="num lp-net">' + f2(r.net) + '</td><td class="num lp-v">' + (Math.round(r.vat * 100) ? f2(r.vat) : '<span class="lp-z">&mdash;</span>') + '</td><td class="num lp-v lp-inc">' + f2(r.net + r.vat) + '</td><td class="num">' + chg(r.dp0, ROWS[i + 1] ? ROWS[i + 1].dp0 : 0) + '</td></tr>';
         }
         $('lpBody').innerHTML = h;
         $('lpMsg').style.display = 'none'; $('lpTableBox').style.display = ''; kpis();

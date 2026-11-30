@@ -73,6 +73,11 @@ body.sd-open #sdPanel{display:block;}
 #sdPanel .sd-b .sd-code.w{color:#fff;opacity:.8;margin-top:1px;}
 #sdPanel .sl-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 8px;}
 #sdPanel .sl-tools .sd-h4{margin:0;}
+#sdPanel .sl-dates{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto;}
+#sdPanel .sl-dates label{font-size:var(--fs-hint);font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+#sdPanel .sl-dates input{height:34px;padding:0 10px;background:var(--box-bg);border:1px solid var(--box-line);border-radius:var(--box-r);color:var(--text);font:500 var(--fs-body) var(--font-body);font-variant-numeric:tabular-nums;outline:none;}
+#sdPanel .sl-dates input:focus{border-color:var(--navy);background:#fff;}
+html[dir=rtl] #sdPanel .sl-dates label{font-size:var(--ar-fs-label);font-weight:600;letter-spacing:0;text-transform:none;}
 #sdPanel .sl-chips{display:flex;gap:2px;flex-wrap:wrap;background:var(--panel2);padding:4px;border-radius:12px;}
 #sdPanel .sl-chip{height:34px;padding:0 14px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:600 13px 'Segoe UI',Tahoma,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;}
 #sdPanel .sl-chip:hover{color:var(--navy);}

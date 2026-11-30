@@ -83,6 +83,7 @@
         var rp = replay(), fl = flows(), s0 = mStart(mi), s1 = mStart(mi + 1), s2 = mStart(mi + 2),
             endDay = day(s1) - 1, snap = rp.snap[mi] || {}, out = [];
         D.customers.forEach(function (c) {
+            if (!c[5]) return;
             var sn = snap[c[0]], f = fl[c[0] + '|' + mi], ot = 0, ov = 0, op = 0, rk = 0, oa = 0, dn = 0;
             if (sn) sn.items.forEach(function (o) {
                 var due = o.r[3], age = endDay - day(o.r[2]);
@@ -114,6 +115,7 @@
         var rp = replay(), t = day(TODAY), m0 = mStart(CUR_MI), mPrev = iso(day(m0) - 1),
             last = iso(day(mStart(CUR_MI + 1)) - 1), out = [];
         D.customers.forEach(function (c) {
+            if (!c[5]) return;
             var sn = rp.now[c[0]], ot = 0, ov = 0, op = 0, rk = 0, oa = 0, dm = 0;
             if (!sn || !sn.items.length) return;
             sn.items.forEach(function (o) {
@@ -134,6 +136,7 @@
     function mtdColl() {
         var fl = flows(), out = [];
         D.customers.forEach(function (c) {
+            if (!c[5]) return;
             var f = fl[c[0] + '|' + CUR_MI];
             if (!f || !(H.r2(f.cv) || H.r2(f.rc))) return;
             var r = dims(c, repAt(c, '9999'));

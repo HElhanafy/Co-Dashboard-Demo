@@ -188,15 +188,7 @@ document.body.appendChild(box);
 box.textContent = document.body.className.indexOf('sd-print') !== -1 ? '' : '@media print{@page{@top-right{content:none}@bottom-right{content:'
 + (window.JM_LANG === 'AR' ? '"\\0635 \\0641 \\062D \\0629  " counter(page) " \\0645 \\0646  " counter(pages)' : '"Page " counter(page) " of " counter(pages)')
 + ';font:8px sans-serif;color:#555}}}';
-var ch = document.getElementById('chartPanel');
-fitSheet(box, table, ch && ch.style.display !== 'none' ? 270 : 110);
 }, false);
-function fitSheet(box, table, extra) {
-var rows = document.querySelectorAll('#printTablePanel tr').length - 1, k = (700 - 95 - (table ? 0 : extra)) / Math.max(rows, 1) / 16.4;
-if (!box.textContent || k >= 1 || k < 0.72) { return; }
-box.textContent += '@media print{#printTablePanel{margin-bottom:0 !important}#printTablePanel table,#printTablePanel td,#printTablePanel th,#printTablePanel .ac-cell{font-size:' + (8.5 * k).toFixed(1) + 'px !important}'
-+ '#printTablePanel th,#printTablePanel td{padding:' + (1.5 * k).toFixed(1) + 'px 4px !important;line-height:1.1 !important}}';
-}
 function short(v) { return v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v))); }
 var chLast = null, chTimer = null;
 window.targetChart = function (svg, o) {

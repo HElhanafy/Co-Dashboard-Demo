@@ -19,6 +19,10 @@
 --bad: #a5202f;
 --warn: #a8590a;
 --info: #0f766e;
+--grp-target: rgba(17,28,58,0.07);
+--grp-sales: rgba(30, 122, 69, 0.07);
+--grp-profit: rgba(123, 79, 176, 0.07);
+--grp-comm: rgba(15, 118, 110, 0.07);
 --grid-line: var(--cell-line);
 --box-line: var(--navy-a25);
 --glow1: rgba(17,28,58,0.05);
@@ -258,3 +262,13 @@ html body.jm-sb-open .jm-sb-mod:not(.is-open) .jm-sb-items .jm-sb-item:not(.is-a
 html body.jm-sb-open .jm-sb-mod:not(.is-open) .jm-sb-sub { display: none; }
 html body .jm-sb-group:focus { outline: none !important; box-shadow: none !important; }
 html body .jm-sb-group:focus-visible { outline: 2px solid var(--navy) !important; outline-offset: -2px; }
+@media screen {
+html body th.jm-g-tgt, html body td.jm-g-tgt { background-image: linear-gradient(var(--grp-target), var(--grp-target)) !important; }
+html body th.jm-g-sal, html body td.jm-g-sal { background-image: linear-gradient(var(--grp-sales), var(--grp-sales)) !important; }
+html body th.jm-g-prf, html body td.jm-g-prf { background-image: linear-gradient(var(--grp-profit), var(--grp-profit)) !important; }
+html body th.jm-g-com, html body td.jm-g-com { background-image: linear-gradient(var(--grp-comm), var(--grp-comm)) !important; }
+}
+html body .jm-lv { font-weight: 600; }
+html body .jm-lv.hi { color: var(--good) !important; }
+html body .jm-lv.mid { color: var(--warn) !important; }
+html body .jm-lv.low { color: var(--bad) !important; }

@@ -236,14 +236,7 @@ document.body.appendChild(box);
 box.textContent = document.body.className.indexOf('sd-print') !== -1 ? '' : '@media print{@page{@top-right{content:none}@bottom-right{content:'
 + (window.JM_LANG === 'AR' ? '"\\0635 \\0641 \\062D \\0629  " counter(page) " \\0645 \\0646  " counter(pages)' : '"Page " counter(page) " of " counter(pages)')
 + ';font:8px sans-serif;color:#555}}}';
-fitSheet(box, table, 230);
 }, false);
-function fitSheet(box, table, extra) {
-var rows = document.querySelectorAll('#printTablePanel tr').length - 1, k = (700 - 95 - (table ? 0 : extra)) / Math.max(rows, 1) / 16.4;
-if (!box.textContent || k >= 1 || k < 0.72) { return; }
-box.textContent += '@media print{#printTablePanel{margin-bottom:0 !important}#printTablePanel table{font-size:' + (8.5 * k).toFixed(1) + 'px !important}'
-+ '#printTablePanel th,#printTablePanel td{padding:' + (1.5 * k).toFixed(1) + 'px 4px !important;line-height:1.1 !important}}';
-}
 window.salesNav = {
 off: 0,
 tabs: function (s, n) {

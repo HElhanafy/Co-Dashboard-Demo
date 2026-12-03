@@ -209,7 +209,10 @@ if (!D) { return; }
 document.title = !f ? 'Bank_Statement_' + D.from + '_' + D.to : f.k === 'st' ? 'Bank_Statement_' + ST.code + '_' + ST.from + '_' + ST.to : f.k === 'mv' ? 'Bank_Movement_' + f.d.h[2] + '_' + f.d.h[3] : 'Entry_' + f.d.y + '_' + f.d.t + '_' + f.d.n;
 if (f && f.k === 'st' && LIM < ST.rows.length) { LIM = 1e9; paintStmt(); }
 document.body.className += ' st-print';
+var ps = f && f.k === 'st' ? document.createElement('style') : null;
+if (ps) { ps.textContent = '@media print{@page{size:A4 portrait;margin:10mm}}'; document.body.appendChild(ps); }
 window.print();
+if (ps) { document.body.removeChild(ps); }
 document.body.className = document.body.className.replace(/\s*st-print/g, '');
 setTimeout(function () { document.title = t; }, 1500);
 }

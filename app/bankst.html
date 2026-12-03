@@ -185,6 +185,24 @@ body.st-print thead th,body.st-print tbody td,body.st-print tfoot td,body.st-pri
 body.st-print .hb,body.st-print .hb-band,body.st-print .two-b > div,body.st-print .ag,body.st-print .ag i,body.st-print .ag-leg i,body.st-print .lim,body.st-print .lim i,body.st-print .wide-w,body.st-print .wide-w .ic,body.st-print .oh,body.st-print .oh-band,body.st-print .st
 {-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 }
+@media print{
+body.st-print #stmtTable{table-layout:fixed;}
+body.st-print #stmtTable thead th{box-sizing:border-box;white-space:normal;}
+body.st-print #stmtTable th:nth-child(1){width:62px;}body.st-print #stmtTable th:nth-child(2){width:84px;}body.st-print #stmtTable th:nth-child(3){width:82px;}
+body.st-print #stmtTable th:nth-child(4),body.st-print #stmtTable th:nth-child(5){width:0;}body.st-print #stmtTable th:nth-child(n+7){width:74px;}
+body.st-print #stmtTable thead th:nth-child(4),body.st-print #stmtTable thead th:nth-child(5),body.st-print #stmtTable tbody td:nth-child(4),body.st-print #stmtTable tbody td:nth-child(5){padding:0 !important;border-width:0 !important;font-size:0 !important;overflow:hidden;}
+body.st-print #stmtTable tbody td:nth-child(4) > *,body.st-print #stmtTable tbody td:nth-child(5) > *{display:none !important;}
+body.st-print #stmtTable thead th,body.st-print #stmtTable tbody td,body.st-print #stmtTable tfoot td{padding-left:4px !important;padding-right:4px !important;}
+body.st-print #stmtTable tbody td:not(.ds),body.st-print #stmtTable tfoot td.num{white-space:nowrap !important;}
+body.st-print #stmtTable td.num{font-size:9.5px !important;}
+body.st-print #stmtTable td.ds{white-space:normal !important;overflow-wrap:anywhere;}
+body.st-print #stmtTable .tag.tf{display:table;margin:1px 0 0;}
+body.st-print .crumb{margin-bottom:4px;padding-bottom:3px;}
+body.st-print .hb-band > div{padding:3px 10px;}body.st-print .hb-c{padding:3px 8px !important;}body.st-print .hb-c h5{margin-bottom:1px !important;}
+body.st-print .hb-grid.gb{grid-template-columns:1.2fr 1fr !important;}
+body.st-print .two-b > div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;padding:2px 6px !important;}
+body.st-print .two-b small,body.st-print .two-b .df{margin:0;}body.st-print .two-b .df{flex-basis:100%;line-height:1.2;}
+}
 </style>
 
 </div></div></div>
@@ -192,6 +210,7 @@ body.st-print .hb,body.st-print .hb-band,body.st-print .two-b > div,body.st-prin
 <script src="js/p0_sidebar.compact.js"></script>
 <script src="js/p0_sales.doc.compact.js"></script>
 <script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
 <script src="js/bankst_bankst.compact.js"></script>
 <script src="../shim/responsive.js"></script>
 </body></html>

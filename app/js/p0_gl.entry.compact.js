@@ -74,8 +74,8 @@ function d2(s) { return s ? s.substr(8, 2) + '/' + s.substr(5, 2) + '/' + s.subs
 function ovCss() { var b; if (document.getElementById('jme-ov-css') || !document.head) { return; } b = document.createElement('style'); b.id = 'jme-ov-css'; b.textContent = OV_CSS; document.head.appendChild(b); }
 ovCss();
 function src() { var h = document.querySelector('.brand h1') || document.querySelector('.dash-header h1'); return h ? (h.textContent || '').replace(/\s+/g, ' ').replace(/^\s|\s$/g, '') : ''; }
-function open(y, t, n, doc) {
-var o = document.getElementById('jme-ov'), b, f = src();
+function frame(ti, k) {
+var o = document.getElementById('jme-ov'), f = src();
 style(); ovCss();
 if (!o) {
 o = document.createElement('div'); o.id = 'jme-ov'; o.className = 'jme-ov'; document.body.appendChild(o);
@@ -85,8 +85,16 @@ if (e.target === o || (e.target.closest && e.target.closest('[data-jme-x]'))) { 
 });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { o.style.display = 'none'; } });
 }
-o.innerHTML = '<div class="jme-box"><div class="jme-top"><span>Journal entry ' + e2(y) + ' / ' + e2(t) + ' / ' + e2(n) + (f ? '<small class="jme-from">Opened from: ' + e2(f) + '</small>' : '') + '</span><div><button type="button" data-jme-p>&#8681; Export PDF</button><button type="button" data-jme-x>&times; Close</button></div></div><div class="jme-body"><div class="jme-msg">Loading...</div></div></div>';
-o.style.display = 'flex'; o.setAttribute('data-n', y + '_' + t + '_' + n);
+o.innerHTML = '<div class="jme-box"><div class="jme-top"><span>' + ti + (f ? '<small class="jme-from">Opened from: ' + e2(f) + '</small>' : '') + '</span><div><button type="button" data-jme-p>&#8681; Export PDF</button><button type="button" data-jme-x>&times; Close</button></div></div><div class="jme-body"><div class="jme-msg">Loading...</div></div></div>';
+o.style.display = 'flex'; o.setAttribute('data-n', k);
+return o;
+}
+function show(d, ti) {
+var o = frame(e2(ti || 'Draft entry'), 'Draft_' + (d && d.dt ? d.dt : ''));
+o.querySelector('.jme-body').innerHTML = d && d.ok ? html(d, { esc: e2, dmy: d2 }) : '<div class="jme-msg">Could not load the entry.</div>';
+}
+function open(y, t, n, doc) {
+var o = frame('Journal entry ' + e2(y) + ' / ' + e2(t) + ' / ' + e2(n), y + '_' + t + '_' + n);
 apex.server.process('GL_ENTRY_AJAX', { x01: 'entry', x02: y, x03: t, x04: n, x05: doc ? 'doc' : '' }, {
 dataType: 'json',
 success: function (d) {
@@ -107,5 +115,5 @@ p = t.getAttribute('data-jme').replace(/\s/g, '').split('/');
 if (p.length === 3) { open(p[0], p[1], p[2], t.getAttribute('data-jme-doc') !== null); }
 }, true);
 }
-window.jmEntry = { html: html, xl: xl, open: open };
+window.jmEntry = { html: html, xl: xl, open: open, show: show };
 })();

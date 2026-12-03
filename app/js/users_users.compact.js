@@ -22,7 +22,7 @@ var I_LOCK  = '<svg width="13" height="13" ' + SVG + '><rect x="3" y="11" width=
 var I_OK    = '<svg width="16" height="16" ' + SVG.replace('"2"', '"2.6"') + '><polyline points="20 6 9 17 4 12"></polyline></svg>';
 var MODULES = [], REP = {}, GRP = {}, SYSN = {};
 var OPS = ['PREPAID ENTRIES', 'BANK RECONCILIATION', 'BANK LOANS', 'VEHICLE CARDS', 'TARGET SETUP', 'SALES COMMISSION', 'CRM VISITS', 'CUSTOMER PAPERS', 'SHIPMENT FILES', 'PRICE ADJUSTMENT', 'DELIVERY CONFIRMATION', 'SAUDI RECOVERY', 'USER MANAGEMENT'];
-REPORTS.forEach(function (r) { r.up = String(r.name).toUpperCase(); if (r.module === 'Finance') r.module = 'Accounting'; r.op = hasVal(OPS, r.up); REP[r.up] = r; if (!hasVal(MODULES, r.module)) MODULES.push(r.module); });
+REPORTS.forEach(function (r) { r.up = String(r.name).toUpperCase(); if (r.module === 'Finance') r.module = 'Accounting'; r.op = r.ops ? r.ops === 'Y' : hasVal(OPS, r.up); REP[r.up] = r; if (!hasVal(MODULES, r.module)) MODULES.push(r.module); });
 GROUPS.forEach(function (g) { GRP[String(g.passNum)] = g.desc || ''; });
 SYS.forEach(function (s) { SYSN[String(s.code)] = s.name || ''; });
 function splitCsv(s) { if (!s) return []; if (Object.prototype.toString.call(s) === '[object Array]') return s; return String(s).split(',').map(function (x) { return x.trim(); }).filter(Boolean); }

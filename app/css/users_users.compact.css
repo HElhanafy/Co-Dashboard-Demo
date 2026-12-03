@@ -110,6 +110,8 @@ border: 1px solid var(--grid-line); border-bottom: 1px solid var(--navy-a25); ba
 .um-fg > label { font-size: var(--fs-th); color: var(--muted); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; margin: 0; }
 .um-fg .level-tabs { align-self: flex-start; }
 .um-fg .lvl-btn { padding: 6px 14px; line-height: 18px; }
+#inCrm { flex-wrap: nowrap; }
+#inCrm .lvl-btn { padding-inline: 10px; }
 .um-hint { font-size: var(--fs-hint); color: var(--muted); }
 .um-pw { position: relative; }
 .um-pw input.um-fld { padding-inline-end: 38px; }

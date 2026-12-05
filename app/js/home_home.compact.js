@@ -330,22 +330,33 @@ if (el('hm-dr-no')) { el('hm-dr-no').onclick = function () { DST = 0; driftDraw(
 if (el('hm-dr-yes')) { el('hm-dr-yes').onclick = driftFix; }
 }
 function alerts() {
-var h = '', a = D.ar, t = D.target ? D.target.ytd : null, e =D.items ? D.items.exp : null, i, mx = 0, b, left;
+var L = [], a = D.ar, t = D.target ? D.target.ytd : null, e = D.items ? D.items.exp : null, i, mx = 0, b, left, S = [], G = {}, g, x, h = '', nr = 0, na = 0;
 if (a) {
 for (i = 1; i < 6; i++) { if (num(a.b[i]) > num(a.b[mx])) { mx = i; } }
 b = num(a.b[mx]);
-if (b > 0) { h += '<a href="' + link('RECEIVABLES') + '"><u class="' + (mx >= 3 ? 'r' : 'a') + '"></u>' + mil(b) + ' (' + fmt(pct(b, num(a.open)), 1) + '% of open) of receivables now sit ' + BL[mx] + ' days - the largest aging bucket</a>'; }
+if (b > 0) { L.push(['Receivables', mx >= 3 ? 'r' : 'a', 'Largest aging bucket ' + BL[mx] + ' days', fmt(pct(b, num(a.open)), 1) + '% of open', mil(b), link('RECEIVABLES')]); }
 }
 if (t && D.meta.mo < 12) {
 left = 12 - D.meta.mo;
 b = num(t.gap) / left;
-if (b > 0) { h += '<a href="' + link('TARGET') + '"><u class="a"></u>Target pace: ' + mil(b) + ' per month needed ' + MN[D.meta.mo] + (left > 1 ? '-December' : '') + ' to close ' + mil(num(t.gap)) + ' of class shortfalls (' + fmt(pct(num(t.gap), num(t.ann)), 1) + '% of the annual target)</a>'; }
+if (b > 0) { L.push(['Target', 'a', 'Monthly pace needed', 'gap ' + mil(num(t.gap)), mil(b), link('TARGET')]); }
 }
-if (e && (e.x[0] > 0 || e.m3[0] > 0)) { h += '<a href="' + link('EXPIRY') + '"><u class="r"></u>' + fmt(e.x[0]) + ' expired items still in stock - ' + fmt(e.m3[0]) + ' more expire within 3 months</a>'; }
+if (e && e.x[0] > 0) { L.push(['Inventory', 'r', 'Expired items still in stock', e.m3[0] > 0 ? fmt(e.m3[0]) + ' more expire within 3 months' : '', fmt(e.x[0]), link('EXPIRY')]); }
+else if (e && e.m3[0] > 0) { L.push(['Inventory', 'a', 'Items expiring within 3 months', '', fmt(e.m3[0]), link('EXPIRY')]); }
 a = D.arc;
-if (a && a.late && a.late[0] > 0) { h += '<a class="k" href="' + link('ARCHDLV') + '"><u class="r"></u>' + fmt(a.late[0]) + ' credit invoices are late for archiving at ' + fmt(a.late[2]) + ' salesmen - of ' + fmt(a.late[1]) + ' waiting</a>'; }
-if (a && a.pap && (a.pap[0] > 0 || a.pap[1] > 0)) { h += '<a class="k" href="' + link(a.pg) + '"><u class="' + (a.pap[0] > 0 ? 'r' : 'a') + '"></u>' + fmt(a.pap[0]) + ' credit customers have missing or expired papers - ' + fmt(a.pap[1]) + ' expiring soon</a>'; }
-el('hm-alerts').innerHTML = h ? '<div class="hm-alerts"><b>Needs attention</b>' + h + '</div>' : '';
+if (a && a.late && a.late[0] > 0) { L.push(['Archive', 'r', 'Invoices late for archiving', 'at ' + fmt(a.late[2]) + ' salesmen - ' + fmt(a.late[1]) + ' waiting', fmt(a.late[0]), link('ARCHDLV'), 1]); }
+if (a && a.pap && a.pap[0] > 0) { L.push(['Archive', 'r', 'Customers with missing or expired papers', a.pap[1] > 0 ? fmt(a.pap[1]) + ' more expiring soon' : '', fmt(a.pap[0]), link(a.pg), 1]); }
+else if (a && a.pap && a.pap[1] > 0) { L.push(['Archive', 'a', 'Customer papers expiring soon', '', fmt(a.pap[1]), link(a.pg), 1]); }
+for (i = 0; D.al && i < D.al.length; i++) { x = D.al[i]; L.push([x[0], x[1] === 'r' ? 'r' : 'a', x[2], x[3], x[4], link(x[5])]); }
+for (i = 0; i < L.length; i++) {
+x = L[i]; g = G[x[0]];
+if (!g) { g = G[x[0]] = { n: 0, r: 0, h: ['', ''] }; S.push(x[0]); }
+g.n++;
+if (x[1] === 'r') { g.r++; nr++; } else { na++; }
+g.h[x[1] === 'r' ? 0 : 1] += '<a class="hm-al-row' + (x[6] ? ' k' : '') + '" href="' + x[5] + '"><u class="' + x[1] + '"></u><span><b>' + x[2] + '</b>' + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</span><em class="' + x[1] + '">' + x[4] + '</em></a>';
+}
+for (i = 0; i < S.length; i++) { g = G[S[i]]; h += '<div class="hm-al-card"><div class="hm-al-ch"><b>' + S[i] + '</b><i class="' + (g.r ? 'r' : 'a') + '">' + g.n + '</i></div><div class="hm-al-rows">' + g.h[0] + g.h[1] + '</div></div>'; }
+el('hm-alerts').innerHTML = h ? '<div class="hm-al-head"><b>Needs attention</b><span><u class="r"></u>Urgent <strong>' + nr + '</strong></span><span><u class="a"></u>Soon <strong>' + na + '</strong></span></div><div class="hm-al-grid">' + h + '</div>' : '';
 }
 function drawRow1() {
 var h = '', n = 0;

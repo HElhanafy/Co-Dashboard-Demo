@@ -347,13 +347,13 @@ a = D.arc;
 if (a && a.late && a.late[0] > 0) { L.push(['Archive', 'r', 'Invoices late for archiving', 'at ' + fmt(a.late[2]) + ' salesmen - ' + fmt(a.late[1]) + ' waiting', fmt(a.late[0]), link('ARCHDLV'), 1]); }
 if (a && a.pap && a.pap[0] > 0) { L.push(['Archive', 'r', 'Customers with missing or expired papers', a.pap[1] > 0 ? fmt(a.pap[1]) + ' more expiring soon' : '', fmt(a.pap[0]), link(a.pg), 1]); }
 else if (a && a.pap && a.pap[1] > 0) { L.push(['Archive', 'a', 'Customer papers expiring soon', '', fmt(a.pap[1]), link(a.pg), 1]); }
-for (i = 0; D.al && i < D.al.length; i++) { x = D.al[i]; L.push([x[0], x[1] === 'r' ? 'r' : 'a', x[2], x[3], x[4], link(x[5])]); }
+for (i = 0; D.al && i < D.al.length; i++) { x = D.al[i]; L.push([x[0], x[1] === 'r' ? 'r' : 'a', x[2], x[3], x[4], link(x[5]), 0, x[6] ? x[5] + ':' + x[6] : '']); }
 for (i = 0; i < L.length; i++) {
 x = L[i]; g = G[x[0]];
 if (!g) { g = G[x[0]] = { n: 0, r: 0, h: ['', ''] }; S.push(x[0]); }
 g.n++;
 if (x[1] === 'r') { g.r++; nr++; } else { na++; }
-g.h[x[1] === 'r' ? 0 : 1] += '<a class="hm-al-row' + (x[6] ? ' k' : '') + '" href="' + x[5] + '"><u class="' + x[1] + '"></u><span><b>' + x[2] + '</b>' + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</span><em class="' + x[1] + '">' + x[4] + '</em></a>';
+g.h[x[1] === 'r' ? 0 : 1] += '<a class="hm-al-row' + (x[6] ? ' k' : '') + '" href="' + x[5] + '"' + (x[7] ? ' onclick="try{sessionStorage.setItem(\'jmGo\',\'' + x[7] + '\')}catch(e){}"' : '') + '><u class="' + x[1] + '"></u><span><b>' + x[2] + '</b>' + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</span><em class="' + x[1] + '">' + x[4] + '</em></a>';
 }
 for (i = 0; i < S.length; i++) { g = G[S[i]]; h += '<div class="hm-al-card"><div class="hm-al-ch"><b>' + S[i] + '</b><i class="' + (g.r ? 'r' : 'a') + '">' + g.n + '</i></div><div class="hm-al-rows">' + g.h[0] + g.h[1] + '</div></div>'; }
 el('hm-alerts').innerHTML = h ? '<div class="hm-al-head"><b>Needs attention</b><span><u class="r"></u>Urgent <strong>' + nr + '</strong></span><span><u class="a"></u>Soon <strong>' + na + '</strong></span></div><div class="hm-al-grid">' + h + '</div>' : '';
@@ -417,13 +417,16 @@ pull();
 function pullArc() {
 apex.server.process('HOME_ARC_AJAX', {}, { dataType: 'json', success: function (d) { if (d && d.ok && d.arc && D) { D.arc = d.arc; alerts(); } } });
 }
+function pullAl() {
+apex.server.process('RENT_AJAX', { x01: 'alert' }, { dataType: 'json', success: function (d) { if (d && d.ok && d.al && d.al.length && D) { D.al = (D.al || []).concat(d.al); alerts(); } }, error: function () { return; } });
+}
 function pull() {
 apex.server.process('HOME_KPI_AJAX', {}, {
 success: function (d) {
 if (!d || d.err || !d.ok) { el('hm-load').innerHTML = 'Could not load the board' + (d && d.err ? ' - ' + d.err : '') + '.'; return; }
 D = d;
 draw();
-pullArc();
+pullArc(); pullAl();
 },
 error: function () { el('hm-load').innerHTML = 'Could not load the board. Please refresh the page.'; }
 });

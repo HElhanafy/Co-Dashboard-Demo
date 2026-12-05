@@ -45,7 +45,7 @@ if(window.JM_I18N){
 'use strict';
 var D = window.JM_I18N, ON = !!(D && D.t), AR = ON && window.JM_LANG === 'AR',
 de = document.documentElement, lc = null, pats = null,
-miss = {}, missN = 0, missTimer = null,
+miss = Object.create(null), missN = 0, missTimer = null,
 SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, NOSCRIPT: 1, INPUT: 1 },
 ATTRS = ['title', 'placeholder', 'aria-label', 'data-tip'],
 LRI = String.fromCharCode(8294), PDI = String.fromCharCode(8297),
@@ -56,6 +56,7 @@ SEP = new RegExp('(\\s+[-' + String.fromCharCode(8211, 8212) + ']\\s+|\\s*' + St
 COMMA = String.fromCharCode(1548) + ' ',
 BTNICO = new RegExp('^\\s*([' + String.fromCharCode(9654, 8635) + '])\\s*(\\S[\\s\\S]*)$'),
 HOME = /(^|\s)(t-Body-content|jm-hdr|jm-sb|jm-pwd|t-Dialog|t-Login-region)(\s|$)/;
+if (ON) { (function () { var o = Object.create(null), k; for (k in D.t) { if (Object.prototype.hasOwnProperty.call(D.t, k)) { o[k] = D.t[k]; } } D.t = o; }()); }
 function byNum(s) {
 var nums, v, j = 0;
 if (!/\d/.test(s)) { return null; }
@@ -79,8 +80,8 @@ function look(s) {
 var v = D.t[s], i, m;
 if (v) { return v; }
 if (!lc) {
-lc = {};
-for (i in D.t) { if (D.t.hasOwnProperty(i)) { lc[i.toLowerCase()] = D.t[i]; } }
+lc = Object.create(null);
+for (i in D.t) { lc[i.toLowerCase()] = D.t[i]; }
 }
 v = lc[s.toLowerCase()];
 if (v) { return v; }
@@ -158,7 +159,7 @@ if (!missTimer) { missTimer = window.setTimeout(flush, 4000); }
 function flush() {
 var list = [], k;
 missTimer = null;
-for (k in miss) { if (miss.hasOwnProperty(k) && miss[k] === 1) { list.push(k); miss[k] = 2; } }
+for (k in miss) { if (miss[k] === 1) { list.push(k); miss[k] = 2; } }
 if (!list.length || !window.apex || !apex.server) { return; }
 apex.server.process('DASH_ACCOUNT_AJAX',
 { x01: 'miss', x02: window.JM_PAGE || '?', f01: list.slice(0, 100) },

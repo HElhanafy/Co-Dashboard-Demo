@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rent Contracts - Co. Dashboard</title>
+<script src="../theme/theme.js"></script>
+<link rel="stylesheet" href="../theme/THEME.css">
+<link rel="stylesheet" href="../shim/base.css">
+<link rel="stylesheet" href="css/p0_jm_tokens.compact.css">
+<link rel="stylesheet" href="css/p0_sidebar.compact.css">
+<link rel="stylesheet" href="css/p0_sales.doc.compact.css">
+<link rel="stylesheet" href="css/rents_rent.compact.css">
+<link rel="stylesheet" href="../shim/responsive.css">
+<script src="../data/load.js"></script>
+<script src="../shim/nav.js"></script>
+<script src="../shim/apex.js"></script>
+<script src="../shim/srv_core.js"></script>
+<script src="../shim/srv_shared.js"></script>
+<script src="../shim/srv_rents.js"></script>
+</head>
+<body data-alias="RENTS">
+<script src="../shim/shell.js"></script>
+<script src="../shim/i18n.js"></script>
+<div class="t-Body" id="top"><div class="t-Body-main"><div class="t-Body-content">
+<div class="wrap">
+<div class="dash-header">
+<div class="brand"><div class="mark">RC</div><div><h1 id="pgTitle">Rent Contracts</h1></div><span id="docSt"></span></div>
+</div>
+<div id="lv0">
+<div id="rcHead"></div>
+<div id="rcUnreg"></div>
+<div class="panel" id="printTablePanel">
+<div class="table-header-row">
+<h3><span class="dot"></span> <span>Running rents</span> <span class="cnt" id="rcCnt"></span></h3>
+<div class="table-tools"><button type="button" class="btn-act" id="newBtn" data-a="connew" style="display:none">+ New contract</button><span id="exportBox"></span></div>
+</div>
+<div class="table-scroll"><table><thead id="tHead"></thead><tbody id="tBody"></tbody></table></div>
+<div id="tableLoader" class="table-loader">Loading the register...</div>
+</div>
+<div id="rcOrph"></div>
+</div>
+<div id="lv1" style="display:none"></div>
+</div>
+
+<style>
+.wrap .fld input[type=date]{width:158px;}
+.wrap .fld input.amt{width:150px;}
+.wrap .fld select{min-width:150px;}
+.wrap .fld select.w-less,.wrap .fld select.w-prop{width:400px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wrap .row > .tiny-btn{align-self:flex-end;height:38px;padding:0 14px;font-size:var(--fs-chip);}
+.wrap .panel > .row{background:transparent !important;}
+.wrap .row + .warnline,.wrap .row + .hintline,.wrap .yrs + .warnline{margin-top:14px;}
+.wrap .panel > .warnline:last-child,.wrap .panel > .hintline:last-child{margin-bottom:0;}
+.wrap .pay-l{display:grid;grid-template-columns:124px 82px 86px 1fr auto;align-items:center;gap:4px 12px;white-space:nowrap;}
+.wrap .pay-l .pv{text-align:end;font-variant-numeric:tabular-nums;}
+.wrap .pay-l .tiny-btn{min-width:88px;}
+.wrap .pay-l .pc,.wrap .np,.wrap .yr-h{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.wrap .np{gap:8px;}
+.wrap .pay-l .pc{flex-wrap:wrap;}
+.wrap .yr-h{display:flex;gap:22px;}
+.wrap .yr-h span{font-weight:600;}
+.wrap .sch th:first-child,.wrap .sch tr:not(.grp-row):not(.total-row) td:first-child,.wrap .sch th:last-child,.wrap .sch td:last-child,.wrap th.cc,.wrap td.cc{text-align:center;}
+.wrap .sch th:first-child{width:46px;}
+.wrap .sch td:last-child .chip,.wrap td.cc > .chip,.wrap td.cc > .tiny-btn{min-width:96px;text-align:center;}
+.wrap .sch td:last-child .chip + .chip{margin-top:4px;}
+.wrap #tBody td{height:46px;}
+@media (max-width:1500px){.wrap #tBody td,.wrap #tHead th{padding-inline:7px;}.wrap td.cc > .chip,.wrap td.cc > .tiny-btn{min-width:0;}.wrap #tBody .p-ico{display:none;}.wrap td.ls-c > span{max-width:15vw;}}
+.wrap td.ls-c > span{display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wrap td.nocon{color:var(--muted);font-size:var(--fs-label);}
+.wrap .pay-l + .pay-l{margin-top:5px;}
+.wrap .due-box{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border:1px solid var(--box-line);border-radius:var(--box-r);background:var(--box-bg);}
+.wrap .due-box.bad{border-color:var(--pink);}
+.wrap .due-box .it small{display:block;font-size:var(--fs-hint);color:var(--muted);font-weight:600;}
+.wrap .due-box .it b{font-weight:600;font-size:var(--fs-chip);}
+.wrap .due-box .cnt-d{font:600 var(--fs-figure) var(--font-head);color:var(--warn);font-variant-numeric:tabular-nums;}
+.wrap .due-box.bad .cnt-d{color:var(--pink);}
+.wrap .actbar .ask{font-weight:600;color:var(--pink);}
+.wrap .sum{margin:0 0 12px;}
+.wrap .warnline{margin:0 0 12px;}
+.wrap .panel.is-loading .table-scroll{opacity:.4;}
+.wrap .yrs{margin-top:12px;max-width:760px;}
+.wrap .yrs td{vertical-align:middle;}
+.wrap .fold > .table-header-row{cursor:pointer;align-items:center;}
+.wrap .fold > .table-header-row h3{flex:1;}
+.wrap .fold:not(.open) > .table-scroll{display:none;}
+.wrap .fold .fh{display:inline-flex;align-items:center;gap:9px;height:32px;padding:0 14px;border:1px solid var(--navy);border-radius:var(--box-r);background:var(--navy);color:#fff;font-size:var(--fs-chip);font-weight:600;white-space:nowrap;}
+.wrap .fold .fh::after{content:'';width:7px;height:7px;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px;}
+.wrap .fold.open .fh::after{transform:rotate(-135deg);margin-top:4px;}
+.wrap .fold > .table-header-row:hover .fh{background:var(--pink);border-color:var(--pink);}
+.wrap .fold.open .fh.s,.wrap .fold:not(.open) .fh.h{display:none;}
+.wrap .fold .car{display:none;}
+.wrap .fold table.t2{margin-top:14px;}
+.wrap .rcf{display:none;}
+.wrap .panel.all .rcf{display:table-row;}
+.wrap .rc-tg{margin-top:10px;font-size:var(--fs-hint);font-weight:600;color:var(--navy);cursor:pointer;}
+.wrap .rc-tg:hover{color:var(--pink);}
+.wrap .rc-none td{text-align:center;color:var(--muted);padding:14px;}
+.wrap .panel.all .rc-none{display:none;}
+.wrap .rc-apby{align-self:center;font-size:var(--fs-hint);font-weight:600;color:var(--good);}
+.wrap .panel .actbar.rc-bar{position:static;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;padding:12px 0 0;margin-top:14px;}
+</style>
+<script>
+(function () {
+var bound = false, PX = null;
+function tile(X, i, k, v) { return '<div class="tile"><span class="f-ico">' + X.ic(i) + '</span><div><small>' + k + '</small><b>' + v + '</b></div></div>'; }
+function bind() {
+if (bound) { return; }
+bound = true;
+document.getElementById('lv1').addEventListener('click', function (e) { var g = e.target.closest ? e.target.closest('[data-t="fold"]') : null, v = e.target.closest ? e.target.closest('[data-av]') : null, a; if (g) { g.parentNode.classList.toggle('open'); }
+g = e.target.closest ? e.target.closest('[data-ap]') : null;
+if (g && PX && window.jmAsk) { a = g.getAttribute('data-ap'); v = g.getAttribute('data-id'); window.jmAsk({ text: PX.T(a === 'ok' ? 'Approve this contract? Check its data against the contract copy first.' : 'Undo the approval of this contract?'), yes: PX.T(a === 'ok' ? 'Approve the contract' : 'Undo the approval of the contract'), no: PX.T('Cancel'), onYes: function () { apGo(a, v); } }); return; }
+if (v && PX && window.jmArch) { e.stopPropagation(); a = PX.data().arc[v.getAttribute('data-av')]; window.jmArch.view({ kind: 'R', code: v.getAttribute('data-av'), done: PX.reload }, a ? a[1] : null); } }, false);
+}
+function tiles(X, p, ls, nm, ex) {
+var T = X.T, l = X.less(ls);
+return '<div class="tiles">' + (nm ? tile(X, 'user', T('Lessor'), l ? X.esc(l.n) : (p.pays.length ? T('Individual') : '&mdash;')) : '') + (l && l.tx ? tile(X, 'file', T('Tax number'), '<span class="ltr">' + X.esc(l.tx) + '</span>') : '')
++ (p.acc ? tile(X, 'book', T('Expense account'), '<span class="ltr">' + p.acc + '</span> ' + (X.ACC[p.acc] ? T(X.ACC[p.acc]) : '')) : '') + tile(X, 'pin', T('Cost center 1'), p.c1 ? '<span class="ltr">' + p.c1 + '</span> ' + X.esc(X.c1n(p.c1)) : '&mdash;') + tile(X, 'building', T('Cost center 2'), '<span class="ltr">' + p.c + '</span> ' + X.esc(X.nm(p))) + (ex || '')
++ '</div>';
+}
+function cons(X, p, cur) { return cons0(X, p, cur) + fees(X, p, cur); }
+function cons0(X, p, cur) {
+var T = X.T, today = X.data().today, R = window.rcCon, j, k, h, a = [];
+for (j = 0; j < p.cons.length; j++) { if ((!cur || p.cons[j].id !== cur) && p.cons[j].t >= today) { a.push(p.cons[j]); } }
+a.sort(function (x, y) { return x.f === y.f ? 0 : (x.f < y.f ? 1 : -1); });
+bind();
+if (cur && !a.length) { return ended(X, p, cur); }
+h = '<div class="panel" id="rcPropPanel"><div class="table-header-row"><h3><span class="dot"></span> ' + T(cur ? 'Other contracts of the property' : 'Contracts of the property') + ' <span class="cnt">' + a.length + '</span></h3></div>';
+if (!a.length || !R) { return h + '<div class="hintline">' + T('No contract registered for this property') + '</div></div>' + ended(X, p, cur); }
+h += '<div class="table-scroll"><table><thead><tr><th>' + T('Contract term') + '</th><th class="num">' + T('Yearly rent') + '</th><th>' + T('Payment cycle') + '</th><th>' + T('Lessor') + '</th><th>' + T('Contract end') + '</th><th>' + T('Status') + '</th></tr></thead><tbody>';
+for (j = 0; j < a.length; j++) {
+k = a[j];
+h += '<tr class="drill-row" data-a="copen" data-c="' + p.c + '" data-id="' + k.id + '"><td class="nw"><span class="p-ico">' + X.ic('cal') + '</span>' + X.dt(k.f) + ' &ndash; ' + X.dt(k.t) + '</td><td class="num">' + X.fmt(R.yearRent(k, today < k.t ? today : k.t)) + '</td><td class="nw">'
++ X.chip('', R.cyn(k.cyc)) + '</td><td>' + (X.less(k.ls) ? X.esc(X.less(k.ls).n) : X.dash()) + '</td><td class="lf-c">' + R.endChip(k) + '</td><td>' + X.chip(k.st === 'A' ? 'good' : 'warn', T(k.st === 'A' ? 'Contract approved' : 'Contract not approved')) + '</td></tr>';
+}
+return h + '</tbody></table></div></div>' + ended(X, p, cur);
+}
+function ended(X, p, cur) {
+var T = X.T, D = X.data(), R = window.rcCon, a = [], j, k, h, n, l;
+for (j = 0; j < p.cons.length; j++) { if (p.cons[j].id !== cur && p.cons[j].t < D.today) { a.push(p.cons[j]); } }
+if (!a.length || !R) { return ''; }
+PX = X; bind(); a.sort(function (x, y) { return x.f === y.f ? 0 : (x.f < y.f ? 1 : -1); });
+h = '<div class="panel"><div class="table-header-row"><h3><span class="dot"></span> ' + T('Ended contracts') + ' <span class="cnt">' + a.length + '</span></h3></div><div class="table-scroll"><table><thead><tr><th>' + T('Contract term') + '</th><th>' + T('Term') + '</th><th>' + T('Lessor') + '</th><th class="num">' + T('Contract value') + '</th><th class="cc">' + T('Contract copy') + '</th></tr></thead><tbody>';
+for (j = 0; j < a.length; j++) {
+k = a[j]; n = D.arc && D.arc[k.id] ? D.arc[k.id][0] : 0; l = X.less(k.ls);
+h += '<tr class="drill-row" data-a="copen" data-c="' + p.c + '" data-id="' + k.id + '"><td class="nw"><span class="p-ico">' + X.ic('cal') + '</span>' + X.dt(k.f) + ' &ndash; ' + X.dt(k.t) + '</td><td class="nw">' + R.term(k) + '</td><td>' + (l ? X.esc(l.n) : X.dash()) + '</td><td class="num">' + X.fmt(R.total(k))
++ '</td><td class="cc">' + (n ? '<button type="button" class="tiny-btn" data-av="' + k.id + '">' + T('View') + '</button>' : X.dash()) + '</td></tr>';
+}
+return h + '</tbody></table></div></div>';
+}
+function fee(X, p, x) {
+var R = window.rcCon, j, i, s;
+if (!p.cons.length || !R) { return false; }
+for (j = 0; j < p.cons.length; j++) { s = R.sched(X, p, p.cons[j]); for (i = 0; i < s.length; i++) { if (Math.abs(s[i].v - x.v) < 0.01) { return false; } } }
+return true;
+}
+function feeList(X, p, cur) {
+var R = window.rcCon, k = null, a = [], j, x;
+for (j = 0; j < p.cons.length; j++) { if (p.cons[j].id === cur) { k = p.cons[j]; } }
+for (j = 0; j < p.dp.length; j++) { x = p.dp[j]; if ((!k || (x.d >= R.addD(k.f, -90) && x.d <= k.t)) && fee(X, p, x)) { a.push(x); } }
+a.sort(function (x, y) { return x.d === y.d ? 0 : (x.d < y.d ? 1 : -1); });
+return a;
+}
+function fees(X, p, cur) {
+var T = X.T, a = feeList(X, p, cur), j, h, s = 0;
+if (!a.length) { return ''; }
+h = '<div class="panel"><div class="table-header-row"><h3><span class="dot"></span> ' + T('Fees on the contract') + ' <span class="cnt">' + a.length + '</span></h3></div><div class="hintline">' + T('Not part of the closing entries: the reviewer decides any settlement') + '</div>'
++ '<div class="table-scroll"><table><thead><tr><th>' + T('Payment entry') + '</th><th>' + T('Paid on') + '</th><th class="num">' + T('Value') + '</th><th>' + T('Memo') + '</th></tr></thead><tbody>';
+for (j = 0; j < a.length; j++) { s += a[j].v; h += '<tr><td>' + X.ent(a[j].e) + '</td><td>' + X.dt(a[j].d) + '</td><td class="num">' + X.fmt(a[j].v) + '</td><td>' + X.esc(a[j].m) + '</td></tr>'; }
+return h + '<tr class="total-row"><td colspan="2">' + T('TOTAL') + '</td><td class="num">' + X.fmt(s) + '</td><td></td></tr></tbody></table></div></div>';
+}
+function apl(X, p, c, S, b) {
+var k = X.con(c.id), D = X.data(), h = '', y, e, lk = false;
+if (!p || !c.id || c.st !== 'A' || !k) { return ''; }
+PX = X; bind();
+if (k.ab) { h += '<span class="rc-apby">' + X.T('Approved by {u} on {d}').replace('{u}', X.esc(k.ab)).replace('{d}', X.dt(k.at)) + '</span>'; }
+if (!X.reg() || S.dirty) { return h; }
+e = c.t < D.today ? c.t : D.today; for (y = +c.f.substring(0, 4); y <= +e.substring(0, 4); y++) { if (String(D.cy || '').indexOf(',' + y + ',') >= 0) { lk = true; } }
+if (String(D.cy || '').indexOf('ERR') >= 0) { lk = true; }
+if ((k.ca || []).length || (k.lk || []).length || /rc-undo|data-rc="pr"/.test(b || '')) { lk = true; }
+if (!lk) { h += '<button type="button" class="btn-soft rc-undo" data-ap="undo" data-id="' + c.id + '">' + X.T('Undo the approval of the contract') + '</button>'; }
+return h;
+}
+function rnb(X, p, c, S, b) {
+var j, D = X.data(), rn = true;
+if (!p || !c.id || c.st !== 'A' || !X.con(c.id) || !X.reg() || S.dirty) { return ''; }
+if (window.rcCon.addM(c.t, -3) > D.today) { rn = false; }
+for (j = 0; j < p.cons.length; j++) { if (p.cons[j].f > c.t) { rn = false; } }
+return (b || '') + (rn ? '<button type="button" class="btn-act" data-k="rnw">' + X.T('Renew') + '</button>' : '');
+}
+function apb(X, p, c, S) { if (!X.reg() || !c.id || c.st === 'A' || S.dirty) { return ''; } PX = X; bind(); return '<button type="button" class="btn-act" data-ap="ok" data-id="' + c.id + '">' + X.T('Approve the contract') + '</button>'; }
+function apGo(a, id) {
+var X = PX, T = X.T;
+X.post({ x01: a === 'ok' ? 'conok' : 'conundo', x02: id }, function (d) {
+var m;
+if (!d || !d.ok) { m = d && d.code ? ERR[d.code] || '' : ''; window.jmAsk({ text: m ? T(m) : (d && d.error ? String(d.error) : T('The operation could not be saved')), yes: T('OK'), info: true }); }
+X.reload();
+});
+}
+function rnw(X, c) {
+var R = window.rcCon, f = R.addD(c.t, 1), m = 0, y = c.yrs && c.yrs.length ? c.yrs[c.yrs.length - 1] : null;
+while (m < 600 && R.addD(R.addM(c.f, m), -1) < c.t) { m++; }
+return { id: null, vr: null, p: c.p, f: f, t: R.addD(R.addM(c.f, m), -1) === c.t ? R.addD(R.addM(f, m), -1) : R.addD(f, Math.round((Date.parse(c.t) - Date.parse(c.f)) / 864e5)), rent: R.yearRent(c, c.t), cyc: (y && y.cyc) || c.cyc,
+ls: c.ln ? null : c.ls, ln: c.ln || '', ind: !!(c.ln || c.ind), st: 'D', lk: [], yrs: null, prev: c.id };
+}
+function gl(X, p, c, used) {
+var T = X.T, D = X.data(), today = D.today, j, h, y = '', sp = 0, sc = 0, sd = 0, pays = [], cl = [], dr = [], x, lo = c ? c.f : '';
+for (j = 0; !c && j < p.all.length; j++) { x = p.all[j]; if (x.pm && x.t >= today && (!lo || x.f < lo)) { lo = x.f; } }
+if (!lo) { lo = D.year + '-01-01'; }
+for (j = 0; j < p.all.length; j++) { x = p.all[j]; if ((x.f || x.d) >= lo && (!c || !used || !used[x.e])) { pays.push(x); } }
+for (j = 0; j < p.clAll.length; j++) { x = p.clAll[j]; if (x.d > lo && (!c || !window.rcCon.clIn(c, x.d))) { cl.push(x); } }
+for (j = 0; j < p.dp.length; j++) { x = p.dp[j]; if (x.d >= lo && !fee(X, p, x)) { dr.push(x); } }
+pays.sort(function (a, b) { return a.d === b.d ? 0 : (a.d < b.d ? 1 : -1); });
+for (j = 0; j < pays.length; j++) { sp += pays[j].v; }
+for (j = 0; j < cl.length; j++) { if (cl[j].d <= today) { sc += cl[j].v; } }
+bind();
+if (!pays.length && !cl.length && !dr.length && !p.dv) { return ''; }
+h = '<div class="panel fold"><div class="table-header-row" data-t="fold"><h3><span class="dot"></span> ' + T(c ? 'Entries of Co. outside this contract' : 'Accounting entries in Co.') + '</h3><span class="fh s">' + T('Click to show the details') + '</span><span class="fh h">' + T('Click to hide the details') + '</span><i class="car"></i></div>'
++ '<div class="sum" style="margin-top:0">' + (p.dv ? '<div class="val"><div class="k">' + T('Direct rent expense') + ' ' + D.year + '</div><div class="v">' + X.fmt(p.dv) + '</div></div>' : '')
++ '<div class="val"><div class="k">' + T('Payment entries') + '</div><div class="v">' + pays.length + '</div></div><div class="val"><div class="k">' + T('Paid amount') + '</div><div class="v">' + X.fmt(sp) + '</div></div>'
++ '<div class="val"><div class="k">' + T('Monthly closing entries') + '</div><div class="v">' + cl.length + '</div></div><div class="val"><div class="k">' + T('Closed amount') + '</div><div class="v">' + X.fmt(sc) + '</div></div></div><div class="table-scroll">';
+if (pays.length) {
+h += '<table><thead><tr><th>' + T('Payment entry') + '</th><th>' + T('Paid on') + '</th><th>' + T('Period') + '</th><th class="num">' + T('Value') + '</th></tr></thead><tbody>';
+for (j = 0; j < pays.length; j++) {
+h += '<tr><td>' + X.ent(pays[j].e) + '</td><td>' + X.dt(pays[j].d) + '</td><td class="nw">' + (pays[j].pm ? X.dt(pays[j].f) + ' &ndash; ' + X.dt(pays[j].t) : X.dash()) + '</td><td class="num">' + X.fmt(pays[j].v) + '</td></tr>';
+}
+h += '<tr class="total-row"><td colspan="3">' + T('TOTAL') + '</td><td class="num">' + X.fmt(sp) + '</td></tr></tbody></table>';
+}
+if (dr.length) {
+h += '<table class="t2"><thead><tr><th>' + T('Direct payments') + '</th><th>' + T('Paid on') + '</th><th>' + T('Period') + '</th><th class="num">' + T('Value') + '</th></tr></thead><tbody>';
+for (j = 0; j < dr.length; j++) { sd += dr[j].v; h += '<tr><td>' + X.ent(dr[j].e) + '</td><td>' + X.dt(dr[j].d) + '</td><td class="nw">' + (dr[j].pm ? X.dt(dr[j].f) + ' &ndash; ' + X.dt(dr[j].t) : X.dash()) + '</td><td class="num">' + X.fmt(dr[j].v) + '</td></tr>'; }
+h += '<tr class="total-row"><td colspan="3">' + T('TOTAL') + '</td><td class="num">' + X.fmt(sd) + '</td></tr></tbody></table>';
+}
+if (cl.length) {
+sc = 0;
+h += '<table class="t2"><thead><tr><th>' + T('Date') + '</th><th>' + T('Entry') + '</th><th>' + T('Source') + '</th><th class="num">' + T('Value') + '</th><th>' + T('Status') + '</th></tr></thead><tbody>';
+for (j = 0; j < cl.length; j++) {
+if (cl[j].d.substring(0, 4) !== y) { y = cl[j].d.substring(0, 4); h += '<tr class="grp-row"><td colspan="5">' + y + '</td></tr>'; }
+sc += cl[j].v;
+h += '<tr' + (cl[j].d > today ? ' class="fut"' : '') + '><td>' + X.dt(cl[j].d) + '</td><td>' + X.ent(cl[j].e) + '</td><td>' + (cl[j].con ? T('Prepaid document') : T('Manual entry in Co.')) + '</td><td class="num">' + X.fmt(cl[j].v) + '</td><td>'
++ (cl[j].d > today ? X.chip('mute', T('Coming')) : X.chip('good', T('Closed entry'))) + '</td></tr>';
+}
+h += '<tr class="total-row"><td colspan="3">' + T('TOTAL') + '</td><td class="num">' + X.fmt(sc) + '</td><td></td></tr></tbody></table>';
+}
+return h + '</div></div>';
+}
+function draw(X, p) {
+var T = X.T, rtl = window.JM_LANG === 'AR', h;
+h = '<div class="kpi-row"><div class="kpi k-scope"><span class="label">' + T('Property') + '</span><span class="scope-path"><span class="crumb">' + T('Register') + '</span><span class="crumb-sep">' + X.SEP + '</span><span class="crumb">' + T(X.RG[p.rg])
++ '</span><span class="crumb-sep">' + X.SEP + '</span><span class="crumb crumb-last"><span class="code" style="color:inherit">' + p.c + '</span>' + X.esc(X.nm(p)) + '</span></span><span class="table-tools"><span id="exportBox1"></span><button type="button" class="btn-back" data-a="back">' + (rtl ? '&rarr; ' : '&larr; ') + T('Back') + '</button></span></div></div>';
+h += '<div class="hero"><span class="h-ico">' + X.ic(p.ty || 'building') + '</span><div class="h-main"><div class="h-name"><span class="code">' + p.c + '</span>' + X.esc(X.nm(p)) + '</div><div class="h-chips">' + (p.ty ? X.chip('', X.tyn(p.ty)) : '')
++ (p.pt ? X.chip('', T(X.PT[p.pt])) : '') + X.chip('', T(X.RG[p.rg])) + '</div></div></div>';
+document.getElementById('lv1').innerHTML = h + tiles(X, p, p.ls, 1) + cons(X, p, null) + gl(X, p, null, null);
+}
+var ERR = { E_DATE: 'Enter the contract start and its end', E_DATES: 'The contract end must be after its start', E_RENT: 'Enter the yearly rent as a positive amount', E_CYCLE: 'Choose the payment cycle', E_NOCARD: 'This property has no card yet',
+E_LESSOR: 'Choose the lessor from the list', E_LNAME: 'Type the name of the lessor', E_OVERLAP: 'Another contract of this property covers these dates', E_PREV: 'The renewal must start after the previous contract ends', E_NOCON: 'The contract was not found. Refresh the register',
+E_APPROVED: 'The contract is already approved. Refresh the register', E_SAMEUSER: 'The contract is approved by a registrar other than the one who entered it', E_NOCOPY: 'Attach the contract copy before the approval',
+E_APCARD: 'Complete the property card before the approval', E_NOTAPPROVED: 'The contract is not approved. Refresh the register', E_YEARCLOSED: 'A year of this contract has its closing entry in Co.: the approval cannot be undone', E_HASWORK: 'Undo the entries and unlink the payments of this contract first',
+E_LOCKED: 'The contract is approved or has generated closing entries and cannot be changed', E_YEARS: 'Review the rent and the payment cycle of the contract years', E_DENIED: 'You are not allowed to register contracts', E_ENTRY: 'The payment entry was not found in Co.', E_LINKED: 'The payment entry is already confirmed on a contract', E_NOLINK: 'The link was not found. Refresh the register' };
+window.rcProp = { ERR: ERR, feeList: feeList, apb: apb, apl: apl, draw: draw, tiles: tiles, cons: cons, gl: gl, rnb: rnb, rnw: rnw };
+}());
+</script>
+
+<script>
+(function () {
+var CY = { M: ['Monthly', 1], Q: ['Every 3 months', 3], S: ['Every 6 months', 6], F: ['Full payment', 0] }, CYO = ['M', 'Q', 'S', 'F'], X = null, S = null, bound = false;
+function $(id) { return document.getElementById(id); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function ms(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+function iso(m) { var d = new Date(m); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function addD(s, n) { return iso(ms(s) + n * 864e5); }
+function diff(a, b) { return Math.round((ms(a) - ms(b)) / 864e5); }
+function addM(s, n) { var p = s.split('-'), y = +p[0], m = +p[1] - 1 + n, d = +p[2], last; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return y + '-' + pad(m + 1) + '-' + pad(Math.min(d, last)); }
+function mEnd(s) { var p = s.split('-'); return iso(Date.UTC(+p[0], +p[1], 0)); }
+function r2(v) { return Math.round(v * 100) / 100; }
+function today() { return X.data().today; }
+function valid(c) { return !!(c && c.p && c.f && c.t && c.t > c.f && c.rent > 0); }
+function yv(c, k) { var y = c.yrs && c.yrs[k]; return y && y.rent > 0 ? y.rent : c.rent; }
+function yc(c, k) { var y = c.yrs && c.yrs[k]; return y && CY[y.cyc] ? y.cyc : c.cyc; }
+function years(c) {
+var o = [], k = 0, f, t;
+while (k < 50) { f = addM(c.f, 12 * k); if (f > c.t) { break; } t = addD(addM(c.f, 12 * (k + 1)), -1); if (t > c.t) { t = c.t; } o.push({ k: k, f: f, t: t, rent: yv(c, k), cyc: yc(c, k), v: 0 }); k++; }
+return o;
+}
+function yearRent(c, d) { var ys = years(c), j, r = c.rent; for (j = 0; j < ys.length; j++) { if (ys[j].f <= d) { r = ys[j].rent; } } return r; }
+function unread(c, cl) { var D = X.data(), y = cl && D.y0c != null ? D.y0c : D.y0; return y != null && c.f < y + '-01-01'; }
+function pieces(c) {
+var o = [], k = 0, f, t, full;
+while (k < 600) {
+f = addM(c.f, k); if (f > c.t) { break; }
+full = addD(addM(c.f, k + 1), -1); t = full > c.t ? c.t : full;
+o.push({ f: f, t: t, y: Math.floor(k / 12), v: yv(c, Math.floor(k / 12)) / 12 * (diff(t, f) + 1) / (diff(full, f) + 1) }); k++;
+}
+return o;
+}
+function total(c) { var p = pieces(c), j, s = 0; for (j = 0; j < p.length; j++) { s += p[j].v; } return r2(s); }
+function own(p, c) {
+var o = [], list = [], j, k, x, a, best, seen = false;
+if (!p) { return o; }
+for (j = 0; j < p.cons.length; j++) { if (c.id && p.cons[j].id === c.id) { list.push(c); seen = true; } else { list.push(p.cons[j]); } }
+if (!seen) { list.push(c); }
+for (j = 0; j < (c.lk || []).length; j++) { x = null; for (k = 0; k < p.all.length; k++) { if (p.all[k].e === c.lk[j].e) { x = p.all[k]; } } o.push({ e: c.lk[j].e, d: c.lk[j].d, v: c.lk[j].v, ok: 1, f: x ? x.f || x.d : c.lk[j].d, nm: x ? x.nm : 0 }); }
+for (j = 0; j < p.all.length; j++) {
+x = p.all[j]; best = null;
+if (X.linked(x.e, p.c)) { continue; }
+for (k = 0; k < list.length; k++) { a = list[k]; if (a.f && a.t && a.f <= x.f && x.f <= a.t) { best = a; break; } }
+if (!best && !x.pm) { for (k = 0; k < list.length; k++) { a = list[k]; if (a.f && a.f > x.f && diff(a.f, x.f) <= 60 && (!best || a.f < best.f)) { best = a; } } }
+if (best === c) { o.push({ e: x.e, d: x.d, v: x.v, ok: 0, f: x.f || x.d, nm: x.nm }); }
+}
+return o;
+}
+function sched(x0, p, c) {
+var pc, n, o = [], j, k, r, s = 0, tot, x, dd, ys, y, a, old, k0 = 0, lc = -1;
+X = x0; o.ex = 0;
+if (!valid(c)) { return o; }
+pc = pieces(c); tot = total(c); ys = years(c); old = unread(c) ? X.data().y0 + '-01-01' : '';
+for (y = 0; y < ys.length; y++) {
+a = []; for (j = 0; j < pc.length; j++) { if (pc[j].y === y) { a.push(pc[j]); } }
+n = CY[ys[y].cyc] && CY[ys[y].cyc][1] ? CY[ys[y].cyc][1] : (a.length || 1);
+for (j = 0; j < a.length; j += n) {
+r = { f: a[j].f, t: a[Math.min(j + n, a.length) - 1].t, v: 0, pays: [], paid: 0, prop: 0, y: y };
+for (k = j; k < Math.min(j + n, a.length); k++) { r.v += a[k].v; }
+r.v = r2(r.v); s += r.v; o.push(r);
+}
+}
+if (o.length) { o[o.length - 1].v = r2(o[o.length - 1].v + tot - s); }
+x = own(p, c).slice().sort(function (a, b) { return a.d === b.d ? 0 : (a.d < b.d ? -1 : 1); }); k = 0;
+while (old && k0 < o.length && o[k0].f < old) { k0++; }
+for (j = 0; j < x.length; j++) {
+if (old && x[j].d < old) { continue; }
+s = x[j].v; k = k0;
+while (k < o.length && o[k].t < x[j].f) { k++; }
+while (s > 0.005 && k < o.length) {
+r = o[k]; dd = Math.min(s, r2(r.v - r.paid - r.prop));
+if (dd > 0.005) { r.pays.push({ e: x[j].e, d: x[j].d, v: dd, ok: x[j].ok, nm: x[j].nm }); if (x[j].ok) { r.paid = r2(r.paid + dd); } else { r.prop = r2(r.prop + dd); } s = r2(s - dd); }
+k++;
+}
+if (s > 0.005) { o.ex = r2(o.ex + s); }
+}
+for (j = 0; j < o.length; j++) { if (o[j].paid + o[j].prop > 0.005) { lc = j; } }
+for (j = 0; j < o.length; j++) {
+r = o[j]; dd = diff(r.f, today()); r.days = dd;
+r.st = r.paid >= r.v - 0.005 ? 'PAID' : (r.paid + r.prop >= r.v - 0.005 ? 'PROP' : (old && r.f < old ? 'OLD' : (dd < 0 ? (p && p.pt === 'M' ? 'DIR' : (j < lc && r.paid + r.prop <= 0.005 ? 'GAP' : 'LATE')) : (dd <= 60 ? 'DUE' : 'NEXT'))));
+}
+return o;
+}
+function next(sc) { var j; for (j = 0; j < sc.length; j++) { if (sc[j].st !== 'PAID' && sc[j].st !== 'PROP' && sc[j].st !== 'DIR' && sc[j].st !== 'OLD' && sc[j].st !== 'GAP') { return sc[j]; } } return null; }
+function plan(p, c, sc) {
+var o = { rows: [], tot: total(c), closed: 0, gen: 0, err: null, open: 0, locked: 0 }, D = X.data(), jm = [], i, j, x, cur, t, r, k, a, b, left, I, g, op, lk, dl, s, pd;
+for (j = 0; p && j < p.clAll.length; j++) { x = p.clAll[j]; if (x.d > c.f && x.d <= addD(c.t, 1)) { jm.push(x); } }
+jm.sort(function (a, b) { return a.d === b.d ? 0 : (a.d < b.d ? -1 : 1); });
+cur = c.f;
+for (j = 0; j < jm.length; j++) {
+x = jm[j]; o.closed += x.v;
+o.rows.push({ f: x.d, t: x.d, n: 0, v: x.v, j: x });
+a = addD(+x.d.substring(8, 10) >= 28 ? mEnd(x.d) : x.d, 1); if (a > cur) { cur = a; }
+}
+o.closed = r2(o.closed);
+if (jm.length) {
+b = {}; for (j = 0; j < jm.length; j++) { b[jm[j].d.substring(0, 7)] = 1; }
+a = c.f; k = jm[jm.length - 1].d.substring(0, 7);
+while (a.substring(0, 7) < k) { if (!b[a.substring(0, 7)]) { if (!o.hf) { o.hf = a.substring(0, 7); } o.ht = a.substring(0, 7); } a = addD(mEnd(a), 1); }
+}
+if (o.hf) { o.err = 'HOLE'; } else if (o.closed > o.tot + 0.005) { o.err = 'NEG'; } else if (unread(c, 1)) { o.err = 'UNREAD'; }
+left = o.closed;
+for (i = 0; i < sc.length; i++) {
+I = sc[i]; a = Math.min(left, I.v); left = r2(left - a); g = r2(I.v - a); pd = I.paid >= I.v - 0.005; op = []; lk = []; dl = 0;
+if (cur < I.f) { cur = I.f; }
+while (cur <= I.t && op.length < 60) {
+t = mEnd(cur); if (t > I.t) { t = I.t; }
+r = { f: cur, t: t, n: diff(t, cur) + 1, v: 0, j: null, i: i + 1, s: I, lock: !!D.cd && t <= D.cd, pd: pd, yr: D.oy != null && +t.substring(0, 4) > +D.oy };
+if (r.lock) { lk.push(r); } else { op.push(r); dl += r.n; } cur = addD(t, 1);
+}
+if (g <= 0.005) { continue; }
+if (!op.length) { if (pd && !o.err) { o.err = lk.length ? 'CLOSED' : 'DIFF'; } if (!lk.length) { continue; } }
+s = 0; b = 0; for (j = 0; j < op.length; j++) { b += op[j].n; k = Math.round(Math.round(g * 100) * b / dl); op[j].v = (k - s) / 100; s = k; }
+if (a > 0.005 && op.length === 1 && op[0].t === c.t) { op[0].set = 1; }
+o.locked += lk.length; o.rows = o.rows.concat(lk, op);
+for (j = 0; j < op.length; j++) { if (pd && !op[j].yr) { o.open++; o.gen += op[j].v; } }
+}
+o.gen = o.err ? 0 : r2(o.gen); if (o.err) { o.open = 0; }
+return o;
+}
+function cyn(k) { return CY[k] ? X.T(CY[k][0]) : ''; }
+function term(c) { var m = 0; while (m < 600 && addD(addM(c.f, m), -1) < c.t) { m++; } return addD(addM(c.f, m), -1) === c.t ? X.Tn('{n} months', m) : X.Tn('{n} days', diff(c.t, c.f) + 1); }
+function stChip(r) {
+if (r.st === 'PAID') { return X.chip('good', X.T('Payment paid')); }
+if (r.st === 'PROP') { return X.chip('warn', X.T('Link to confirm')); }
+if (r.st === 'DIR') { return X.chip('mute', X.T('Direct expense')); }
+if (r.st === 'OLD') { return X.chip('mute', X.T('Before the years read')); }
+if (r.st === 'GAP') { return X.chip('mute', X.T('No payment entry read')); }
+if (r.st === 'LATE') { return X.chip('bad', X.Tn('Overdue {n} days', -r.days)); }
+if (r.st === 'DUE') { return X.chip('warn', r.days === 0 ? X.T('Due today') : X.Tn('Due in {n} days', r.days)); }
+return X.chip('mute', X.T('Upcoming'));
+}
+function endChip(c) { var n = diff(c.t, today()); return n < 0 ? X.chip('bad', X.T('Ended')) : (n === 0 ? X.chip('bad', X.T('Ends today')) : (n <= 90 ? X.chip('warn', X.Tn('Ends in {n} days', n)) : X.chip('', X.Tn('{n} days', n)))); }
+function copy(c) { var y = null, j; if (c.yrs) { y = []; for (j = 0; j < c.yrs.length; j++) { y.push(c.yrs[j] ? { rent: c.yrs[j].rent, cyc: c.yrs[j].cyc } : null); } } return { id: c.id, vr: c.vr || null, p: c.p, f: c.f, t: c.t, rent: c.rent, cyc: c.cyc, ls: c.ln ? null : c.ls, ln: c.ln || '', no: c.no || '', ind: !!(c.ln || c.ind), st: c.st, lk: c.lk || [], yrs: y, prev: c.prev || null }; }
+function cyOpts(v) { var j, o = ''; for (j = 0; j < CYO.length; j++) { o += '<option value="' + CYO[j] + '"' + (v === CYO[j] ? ' selected' : '') + '>' + cyn(CYO[j]) + '</option>'; } return o; }
+function blank(p) {
+var k = p && p.kr && p.kr.t < today() ? p.kr : null, v = k && p.rn ? p.rn.e : null;
+return { id: null, p: p ? p.c : null, f: k ? addD(k.t, 1) : '', t: v ? addD(addM(addD(k.t, 1), 12), -1) : '', vr: v, rent: k ? yearRent(k, k.t) : 0, cyc: k ? k.cyc : (p && p.pt ? (p.pt === 'A' ? 'F' : p.pt) : 'M'), ls: k && k.ln ? null : (k && k.ls ? k.ls : (p ? p.ls : null)), ln: k && k.ln || '', ind: !!(k && k.ln), st: 'D', lk: [], yrs: null, prev: k ? k.id : null };
+}
+function fo(r) { return r.j ? !r.j.con : !!(r.lock || !r.pd); }
+function fld(lb, inner) { return '<div class="fld"><label>' + lb + '</label>' + inner + '</div>'; }
+function draw() {
+var T = X.T, c = S.c, p = S.p, np = 0, ed = X.reg() && c.st !== 'A', dis = ed ? '' : ' disabled', ok = valid(c), sc, pl, nx, j, k, h, o, y = '', tl, el, block = '', tot, r, cell, sum = 0, l, D = X.data(), ys = ok ? years(c) : [], yy = -1, Q = window.rcProp;
+$('docSt').innerHTML = X.chip(c.st === 'A' ? 'good' : 'warn', T(c.st === 'A' ? 'Contract approved' : (c.id ? 'Contract not approved' : (c.vr ? 'Incomplete data' : 'New contract')))) + (S.saved ? ' ' + X.chip('', T('Saved')) : '');
+h = '<div class="kpi-row"><div class="kpi k-scope"><span class="label">' + T('Contract') + '</span><span class="scope-path"><span class="crumb">' + T('Register') + '</span><span class="crumb-sep">' + X.SEP + '</span>'
++ (p ? '<span class="crumb">' + T(X.RG[p.rg]) + '</span><span class="crumb-sep">' + X.SEP + '</span><span class="crumb crumb-last"><span class="code" style="color:inherit">' + p.c + '</span>' + X.esc(X.nm(p)) + '</span>' : '<span class="crumb crumb-last">' + T('New contract') + '</span>')
++ '</span><span class="table-tools"><span id="exportBox2"></span><button type="button" class="btn-back" data-k="cancel">' + (window.JM_LANG === 'AR' ? '&rarr; ' : '&larr; ') + T('Back') + '</button></span></div></div>';
+if (ok && p) {
+tl = diff(c.t, c.f) + 1; el = Math.max(0, Math.min(tl, diff(today(), c.f) + 1));
+h += '<div class="hero"><span class="h-ico">' + X.ic(p.ty || 'building') + '</span><div class="h-main"><div class="h-name"><span class="code">' + p.c + '</span>' + X.esc(X.nm(p)) + '</div><div class="h-chips">' + (p.ty ? X.chip('', X.tyn(p.ty)) : '') + X.chip('', cyn(c.cyc)) + X.chip('', term(c))
++ '</div></div><div class="h-cov"><div class="h-dates"><span>' + X.dt(c.f) + '</span>' + endChip(c) + '<span>' + X.dt(c.t) + '</span></div><span class="cov ' + (diff(c.t, today()) <= 90 ? 'warn' : 'good') + '"><i style="width:' + Math.round(el / tl * 100)
++ '%"></i></span></div><div class="h-fig"><small>' + T('Contract value') + '</small><b class="ltr">' + X.fmt(total(c)) + '</b></div></div>';
+}
+if (p && Q && Q.tiles) { h += Q.tiles(X, p, c.ind ? null : (c.ls || p.ls), 0, window.rentCls && window.rentCls.arc ? window.rentCls.arc(X, c, S) : ''); }
+o = cyOpts(c.cyc);
+h += '<div class="panel"><div class="table-header-row"><h3><span class="no">1</span> ' + T('Contract data') + '</h3></div><div class="row">';
+if (!c.id && !S.fix) {
+l = X.cards(); k = '<option value=""></option>';
+for (j = 0; j < l.length; j++) { k += '<option value="' + l[j].c + '"' + (c.p === l[j].c ? ' selected' : '') + '>' + l[j].c + ' ' + X.esc(X.nm(l[j])) + '</option>'; }
+h += fld(T('Property'), '<select data-f="p" class="w-prop">' + k + '</select>');
+}
+h += window.rentCls && window.rentCls.card ? window.rentCls.card(X, S, draw, ed) : '';
+h += fld(T('Contract number'), '<input type="text" class="w-lname" data-f="no" maxlength="50" autocomplete="off" spellcheck="false" dir="ltr" value="' + X.esc(c.no || '') + '"' + dis + '>') + fld(T('Contract start'), '<input type="date" data-f="f" value="' + c.f + '"' + dis + '>') + fld(T('Contract end'), '<input type="date" data-f="t" value="' + c.t + '"' + dis + '>')
++ fld(T('Yearly rent'), '<input type="text" class="amt" data-f="rent" autocomplete="off" value="' + (c.rent ? X.fmt(c.rent) : '') + '"' + dis + '>') + fld(T('Payment cycle'), '<select data-f="cyc"' + dis + '>' + o + '</select>')
++ (window.rentCls && window.rentCls.less ? window.rentCls.less(X, S, draw, ed) : '')
++ (ok ? fld(T('Term'), '<span class="ro">' + term(c) + '</span>') : '') + '</div>'
++ (c.vr && !c.id ? '<div class="warnline">' + X.Tn('Contract assumed from the payment entry {n} and the previous contract: enter its true data then save.', '<span class="ltr">' + c.vr + '</span>') + '</div>' : '')
++ (ok ? '' : '<div class="hintline">' + T(c.p ? 'Enter the contract start then its end after the start then the yearly rent' : 'Choose the property first') + '</div>');
+if (ys.length > 1) {
+h += '<div class="table-scroll yrs"><table><thead><tr><th>' + T('Contract years') + '</th><th>' + T('Period') + '</th><th class="num">' + T('Yearly rent') + '</th><th>' + T('Payment cycle') + '</th></tr></thead><tbody>';
+for (j = 0; j < ys.length; j++) {
+h += '<tr><td>' + X.Tn('Year {n}', j + 1) + '</td><td class="nw">' + X.dt(ys[j].f) + ' &ndash; ' + X.dt(ys[j].t) + '</td><td class="num"><input type="text" class="amt" data-f="yr" data-i="' + j + '" autocomplete="off" value="' + X.fmt(ys[j].rent) + '"' + dis
++ '></td><td><select data-f="yc" data-i="' + j + '"' + dis + '>' + cyOpts(ys[j].cyc) + '</select></td></tr>';
+}
+h += '</tbody></table></div>';
+}
+h += '<!--b1--></div>';
+if (ok && p) {
+sc = sched(X, p, c); pl = plan(p, c, sc); nx = next(sc); if (window.rentCls) { window.rentCls.mark(X, c, pl); }
+h += '<div class="panel"><div class="table-header-row"><h3><span class="no">2</span> ' + T('Payment schedule') + ' <span class="cnt">' + sc.length + '</span></h3></div>';
+if (nx && nx.st !== 'NEXT') {
+h += '<div class="due-box' + (nx.st === 'LATE' ? ' bad' : '') + '"><span class="f-ico">' + X.ic(nx.st === 'LATE' ? 'alert' : 'clock') + '</span><div class="it"><small>' + T(nx.st === 'LATE' ? 'Overdue payment' : (nx.days === 0 ? 'Next payment' : 'Next payment due in'))
++ '</small><span class="cnt-d">' + (nx.days === 0 ? T('Due today') : X.Tn('{n} days', Math.abs(nx.days))) + '</span></div><div class="it"><small>' + T('Payment due date') + '</small><b>' + X.dt(nx.f) + '</b></div><div class="it"><small>' + T('Value') + '</small><b class="ltr">' + X.fmt(nx.v - nx.paid) + '</b></div></div>';
+}
+if (sc.ex > 0.005) { h += '<div class="warnline">' + T('Amount paid beyond the contract') + ': <span class="ltr">' + X.fmt(sc.ex) + '</span></div>'; }
+h += '<div class="table-scroll"><table class="sch"><thead><tr><th>#</th><th>' + T('Payment due date') + '</th><th>' + T('Period') + '</th><th class="num">' + T('Value') + '</th><th>' + T('Payment entries') + '</th><th class="num">' + T('Paid amount')
++ '</th><th>' + T('Status') + '</th></tr></thead><tbody>';
+for (j = 0; j < sc.length; j++) {
+r = sc[j]; cell = ''; sum += r.v;
+if (ys.length > 1 && r.y !== yy) { yy = r.y; h += '<tr class="grp-row"><td colspan="7"><div class="yr-h"><b>' + X.Tn('Year {n}', yy + 1) + '</b><span>' + X.dt(ys[yy].f) + ' &ndash; ' + X.dt(ys[yy].t) + '</span><span class="ltr">' + X.fmt(ys[yy].rent) + '</span><span>' + cyn(ys[yy].cyc) + '</span></div></td></tr>'; }
+for (k = 0; k < r.pays.length; k++) {
+cell += '<div class="pay-l">' + X.ent(r.pays[k].e) + '<span>' + X.dt(r.pays[k].d) + '</span><span class="ltr pv">' + X.fmt(r.pays[k].v) + '</span><span class="pc">' + X.chip(r.pays[k].ok ? 'good' : 'warn', T(r.pays[k].ok ? 'Link confirmed' : 'Proposed from Co.')) + (r.pays[k].nm ? X.chip('', T('By the name in the memo')) : '') + '</span>'
++ (X.reg() && c.st === 'A' ? '<button type="button" class="tiny-btn" data-k="' + (r.pays[k].ok ? 'ul' : 'lk') + '" data-e="' + r.pays[k].e + '"' + (S.busy ? ' disabled' : '') + '>' + T(r.pays[k].ok ? 'Unlink' : 'Confirm the link') + '</button>' : '') + '</div>';
+if (!r.pays[k].ok) { np++; }
+}
+h += '<tr' + (r.st === 'NEXT' ? ' class="fut"' : '') + '><td class="num">' + (j + 1) + '</td><td>' + X.dt(r.f) + '</td><td class="nw">' + X.dt(r.f) + ' &ndash; ' + X.dt(r.t) + '</td><td class="num">' + X.fmt(r.v) + '</td><td>' + (cell || X.dash()) + '</td><td class="num">'
++ (r.paid ? X.fmt(r.paid) : X.dash()) + '</td><td>' + stChip(r) + (r.paid && r.st !== 'PAID' ? ' ' + X.chip('', T('Partly paid')) : '') + '</td></tr>';
+}
+h += '<tr class="total-row"><td colspan="3">' + T('TOTAL') + '</td><td class="num">' + X.fmt(sum) + '</td><td colspan="3"></td></tr></tbody></table></div>' + (X.reg() && c.st !== 'A' ? '<div class="hintline">' + T('Approve the contract to link its payments and work on its entries') + '</div>' : '') + '</div>';
+if (pl.err === 'HOLE') { block = X.Tn('No closing entry is read from Co. for the months {n} of this contract: their entries carry no property. No entry is generated.', pl.hf.substring(5) + '/' + pl.hf.substring(0, 4) + ' - ' + pl.ht.substring(5) + '/' + pl.ht.substring(0, 4)); }
+else if (pl.err === 'NEG') { block = T('The entries closed in Co. exceed the contract value: review them before the approval. No entry is generated.'); }
+else if (pl.err === 'DIFF') { block = T('The entries of Co. pass the period of a paid instalment but close less than its value: review them. No entry is generated.'); }
+else if (pl.err === 'CLOSED') { block = T('All the days left are in a closed year: they are settled by hand. No entry is generated.'); }
+if (unread(c, 1)) { block = T(S.dirty ? 'Save the contract to read the entries of its first years from Co.' : 'The entries of the first years of this contract are not read from Co. yet. No entry is generated.'); }
+cell = h;
+h += '<div class="panel fold' + (S.clo ? ' open' : '') + (S.old ? ' all' : '') + '"><div class="table-header-row" data-k="clo"><h3><span class="no">3</span> ' + T('Monthly closing entries') + ' <span class="cnt">' + pl.rows.length + '</span></h3><span class="fh s">' + T('Click to show the details')
++ '</span><span class="fh h">' + T('Click to hide the details') + '</span><i class="car"></i></div>' + (block ? '<div class="warnline">' + block + '</div>' : '') + (pl.locked && !pl.err ? '<div class="hintline">' + T('The days of the closed year take no entry: their amount is spread on the open days') + '</div>' : '')
++ '<div class="sum"><div class="val"><div class="k">' + T('Contract value') + '</div><div class="v">' + X.fmt(pl.tot) + '</div></div><div class="val"><div class="k">' + T('Closed in Co.') + '</div><div class="v">' + X.fmt(pl.closed) + '</div></div><div class="val"><div class="k">'
++ T('To be generated by days') + '</div><div class="v">' + X.fmt(pl.gen) + '</div></div><div class="val"><div class="k">' + T('Entries to generate') + '</div><div class="v">' + pl.open + '</div></div></div>'
++ '<div class="table-scroll"><table><thead><tr><th>' + T('Entry date') + '</th><th>' + T('Period closed') + '</th><th class="num">' + T('Days') + '</th><th class="num">' + T('Value') + '</th><th>' + T('Entry') + '</th><th>' + T('Status') + '</th></tr></thead><tbody>';
+tot = 0; o = {}; l = 0;
+for (j = 0; j < pl.rows.length; j++) { if (fo(pl.rows[j])) { l++; } else { o[pl.rows[j].t.substring(0, 4)] = 1; } }
+for (j = 0; j < pl.rows.length; j++) {
+r = pl.rows[j];
+if (r.t.substring(0, 4) !== y) { y = r.t.substring(0, 4); h += '<tr class="grp-row' + (o[y] ? '' : ' rcf') + '"><td colspan="6">' + y + '</td></tr>'; }
+if (r.j || !pl.err) { tot += r.v; }
+h += '<tr class="' + (r.t > today() || (!r.j && !r.pd) ? 'fut' : '') + (fo(r) ? ' rcf' : '') + '"><td>' + X.dt(r.t) + '</td><td class="nw">' + (r.j ? r.t.substring(5, 7) + '/' + r.t.substring(0, 4) : X.dt(r.f) + ' &ndash; ' + X.dt(r.t)) + '</td><td class="num">' + (r.n || X.dash()) + '</td><td class="num">' + (r.j || (!pl.err && !r.lock) ? X.fmt(r.v) : X.dash()) + '</td><td>'
++ (r.j ? X.ent(r.j.e) : (r.g && r.g[2]) || X.dash()) + '</td><td>'
++ (r.j ? X.chip(r.j.con ? 'info' : (r.j.ok ? 'good' : ''), T(r.j.con ? 'Prepaid document' : (r.j.ok ? 'Approved entry' : (r.j.nm ? 'By the name in the memo' : 'Manual entry in Co.')))) : (r.lock ? X.chip('bad', T('Closed year')) : (!r.pd ? X.chip('mute', T('After the payment is confirmed')) : (r.yr ? X.chip('', T('Waiting for the year to open')) : (r.g ? X.chip(r.g[0], T(r.g[1])) : X.chip('warn', T('Ready to generate'))))))) + (r.set && !pl.err ? ' ' + X.chip('', T('Contract end settlement')) : '') + '</td></tr>';
+}
+if (l && l === pl.rows.length) { h += '<tr class="rc-none"><td colspan="6">' + T('No entry to work on: all are in Co. or waiting for the payment') + '</td></tr>'; }
+h += '<tr class="total-row"><td colspan="3">' + T('TOTAL') + '</td><td class="num">' + X.fmt(tot) + '</td><td colspan="2"></td></tr></tbody></table></div>' + (l ? '<div class="rc-tg" data-k="old">' + (S.old ? T('Hide the folded entries') : X.Tn('Show {n} folded entries: in Co. or a closed year or waiting for the payment', l)) + '</div>' : '') + '</div>';
+if (c.st !== 'A') { h = cell; }
+}
+if (p && Q && Q.gl) { o = {}; for (j = 0; sc && j < sc.length; j++) { for (k = 0; k < sc[j].pays.length; k++) { o[sc[j].pays[k].e] = 1; } } h += Q.cons(X, p, c.id || -1) + Q.gl(X, p, ok ? c : null, o); }
+h += '<div class="actbar">';
+if (S.ask === 'leave') {
+h += '<span class="ask">' + T('Leave without saving the changes?') + '</span><button type="button" class="btn-act" data-k="leave">' + T('Yes, leave') + '</button><button type="button" class="btn-soft" data-k="stay">' + T('Cancel') + '</button>';
+} else if (S.ask === 'del') {
+h += '<span class="ask">' + T('Delete this contract that is not approved?') + '</span><button type="button" class="btn-act" data-k="delyes">' + T('Yes, delete') + '</button><button type="button" class="btn-soft" data-k="stay">' + T('Cancel') + '</button>';
+} else if (ed) {
+o = '<button type="button" class="btn-act" data-k="save"' + (ok && (S.dirty || !c.id) && !S.busy ? '' : ' disabled') + '>' + T('Save') + '</button>' + (Q && Q.apb ? Q.apb(X, p, c, S) : '')
++ (S.msg ? '<span class="ask">' + X.esc(S.msg) + '</span>' : '') + '<span class="sp"></span>' + (c.id && !(c.lk || []).length && !(pl && pl.closed) ? '<button type="button" class="btn-reset" data-k="del">' + T('Delete') + '</button>' : '');
+h += '<span class="sp"></span><button type="button" class="btn-reset" data-k="cancel">' + T('Cancel') + '</button>';
+} else {
+k = window.rentCls && pl && c.st === 'A' ? window.rentCls.bar(X, c, pl, S, block) : '';
+o = Q && Q.apl ? Q.apl(X, p, c, S, k) : '';
+h += (Q && Q.rnb ? Q.rnb(X, p, c, S, k) : '') + '<span class="sp"></span><button type="button" class="btn-reset" data-k="leave">' + T('Close') + '</button>';
+}
+h += '</div>';
+h = h.replace('<!--b1-->', typeof o === 'string' && o ? '<div class="actbar rc-bar">' + o + '</div>' : '');
+sc = window.rentCls && window.rentCls.fk ? window.rentCls.fk() : null;
+$('lv1').innerHTML = h;
+if (sc) { window.rentCls.fb(sc); }
+if (window.rcCard && window.jmExport && $('exportBox2') && ok && p) { window.jmExport.attach($('exportBox2'), { pdf: function () { window.rcCard.print(X, S.c, S.p); }, excel: null }); } else if (X.exp) { X.exp($('exportBox2')); }
+if (S.ask === 'leave' && document.querySelector('#lv1 > .actbar, #lv1 .actbar:not(.rc-bar)').scrollIntoView) { document.querySelector('#lv1 > .actbar, #lv1 .actbar:not(.rc-bar)').scrollIntoView(false); }
+}
+function fail(d) { var m = d && d.code ? (window.rcProp && window.rcProp.ERR || {})[d.code] || (window.rentCls && window.rentCls.E ? window.rentCls.E[d.code] : '') : ''; S.busy = false; S.msg = m ? X.T(m) : (d && d.error ? String(d.error) : X.T('The contract could not be saved')); draw(); }
+function save() {
+var c = S.c, o = { x01: 'consave', x02: c.id || '', x03: c.p, x04: c.f, x05: c.t, x06: c.rent.toFixed(2), x07: c.cyc, x08: c.ind ? '' : (c.ls || ''), x09: c.id ? '' : (c.prev || ''), x10: yrsOut(c), x11: c.ind ? c.ln : '', x15: c.no || '' }, e = window.rentCls && window.rentCls.cx ? window.rentCls.cx(S, o) : '';
+if (!e && c.ind && String(c.ln || '').replace(/\s/g, '').length < 3) { e = 'E_LNAME'; }
+if (e) { fail({ code: e }); return; }
+S.busy = true; S.msg = ''; draw();
+X.post(o, function (d) {
+if (!d || !d.ok) { fail(d); return; }
+S.id = d.id; S.busy = false; S.dirty = false; S.saved = true; S.fix = true; S.c.id = d.id; draw(); X.reload();
+});
+}
+function yrsOut(c) { var ys = years(c), j, o = []; if (ys.length < 2) { return ''; } for (j = 0; j < ys.length; j++) { o.push(ys[j].rent.toFixed(2) + ':' + ys[j].cyc); } return o.join(';'); }
+function link(a, e) {
+var q = String(e).split('/');
+S.busy = true; S.msg = ''; draw();
+X.post({ x01: a === 'lk' ? 'linkadd' : 'linkdel', x02: S.c.id, x03: q[0], x04: q[1], x05: q[2] }, function (d) { if (!d || !d.ok) { fail(d); return; } S.busy = false; X.reload(); });
+}
+function del() {
+S.busy = true; S.ask = '';
+X.post({ x01: 'condel', x02: S.c.id }, function (d) { if (!d || !d.ok) { fail(d); return; } S = null; X.reload(); X.leave(); });
+}
+function click(e) {
+var g = e.target.closest ? e.target.closest('[data-k]') : null, a;
+if (!g || g.disabled || !S) { return; }
+a = g.getAttribute('data-k');
+if (a === 'save') { save(); }
+else if (a === 'lk' || a === 'ul') { link(a, g.getAttribute('data-e')); }
+else if (a === 'cancel') { if (!S.dirty) { X.leave(); } else if (window.jmAsk) { window.jmAsk({ text: X.T('Leave without saving the changes?'), yes: X.T('Yes, leave'), no: X.T('Cancel'), onYes: function () { S = null; X.leave(); } }); } else { S.ask = 'leave'; draw(); } }
+else if (a === 'stay') { S.ask = ''; draw(); }
+else if (a === 'clo') { S.clo = !S.clo; draw(); }
+else if (a === 'old') { S.old = !S.old; draw(); }
+else if (a === 'leave') { S = null; X.leave(); }
+else if (a === 'del') { if (window.jmAsk) { window.jmAsk({ text: X.T('Delete this contract that is not approved?'), yes: X.T('Yes, delete'), no: X.T('Cancel'), onYes: del }); } else { S.ask = 'del'; draw(); } }
+else if (a === 'delyes') { del(); }
+else if (a === 'rnw') { S = { p: S.p, c: window.rcProp.rnw(X, S.c), id: null, dirty: true, saved: false, ask: '', msg: '', busy: false, fix: true }; draw(); }
+}
+function change(e) {
+var f = e.target.getAttribute ? e.target.getAttribute('data-f') : null, c = S ? S.c : null, v = e.target.value, p, i = e.target.getAttribute ? +e.target.getAttribute('data-i') : 0;
+if (!f || !c) { return; }
+if (f === 'rent') { v = r2(parseFloat(String(v).replace(/,/g, '')) || 0); for (i = 0; c.yrs && i < c.yrs.length; i++) { if (c.yrs[i] && c.yrs[i].rent === c.rent) { c.yrs[i].rent = v; } } c.rent = v; }
+else if (f === 'cyc') { for (i = 0; c.yrs && i < c.yrs.length; i++) { if (c.yrs[i] && c.yrs[i].cyc === c.cyc) { c.yrs[i].cyc = v; } } c.cyc = v; }
+else if (f === 'yr' || f === 'yc') {
+c.yrs = c.yrs || []; while (c.yrs.length <= i) { c.yrs.push(null); } c.yrs[i] = c.yrs[i] || { rent: 0, cyc: '' };
+if (f === 'yr') { c.yrs[i].rent = r2(parseFloat(String(v).replace(/,/g, '')) || 0); } else { c.yrs[i].cyc = v; }
+}
+else if (f === 'ls') { c.ls = v ? +v : null; }
+else if (f === 'p') { p = X.prop(v); S.p = p; c.p = p ? p.c : null; c.prev = null; if (p) { c.ls = p.ls || c.ls; c.cyc = p.pt ? (p.pt === 'A' ? 'F' : p.pt) : c.cyc; } }
+else if (f === 'f' || f === 't') { if (!/^(19|20)\d\d-/.test(v)) { return; } c[f] = v; S.dirty = true; S.saved = false; S.msg = ''; if (document.activeElement === e.target) { e.target.onblur = function () { e.target.onblur = null; draw(); }; } else { draw(); } return; }
+else { c[f] = v; }
+S.dirty = true; S.saved = false; S.msg = ''; draw();
+}
+function bind() { if (!bound) { bound = true; $('lv1').addEventListener('click', click, false); $('lv1').addEventListener('change', change, false); } }
+function open(x0, p, c0) { X = x0; bind(); S = { p: p, c: c0 ? copy(c0) : blank(p), id: c0 ? c0.id : null, dirty: false, saved: false, ask: '', msg: '', busy: false, fix: !!p }; draw(); }
+function refresh(x0) {
+var c;
+X = x0;
+if (!S) { return; }
+S.p = S.c.p ? X.prop(S.c.p) : null;
+c = S.id ? X.con(S.id) : null;
+if (c && !S.dirty) { S.c = copy(c); }
+draw();
+}
+window.rcCon = { clIn: function (c, d) { return d > c.f && d <= addD(c.t, 1); }, blank: function (x0, p) { X = x0; return blank(p); }, open: open, refresh: refresh, sched: sched, next: next, stChip: stChip, endChip: endChip, cyn: cyn, yearRent: yearRent, total: total, term: term, addD: addD, addM: addM, plan: plan, years: years };
+}());
+</script>
+
+<script>
+(function () {
+var K = null, busy = false,
+ERR = { E_ENTRY: 'A closing entry is no longer read from Co. as the screen shows it: refresh the page', E_CLSUSED: 'A closing entry is already approved on another contract', E_NOCLS: 'No closing entry to approve',
+E_LOCKED: 'The contract has generated entries: the approval cannot be undone', E_NOCON: 'The contract was not found', E_DENIED: 'You may only view the contracts',
+E_NOACC: 'The property card has no expense account or cost centre 1', E_CC: 'The cost centres of the contract are not found in Co.', E_LEDGER: 'The close date or the open year could not be read from Co.',
+E_UNREAD: 'A closing entry of Co. in the term is not approved: approve it first', E_PLAN: 'The engine did not give the entries the screen showed: refresh the page', E_PERIOD: 'An entry falls in a closed period or in a year not open in Co.',
+E_GENNED: 'This period is already generated: refresh the page', E_OVER: 'The entries pass the contract value', E_UNPAID: 'The generated entries pass the confirmed payments', E_PP: 'The prepaid engine refused',
+E_NOGEN: 'No closing entry to process', E_ORDER: 'Undo the generation of the drafts first' },
+CSS = '#rcPrint{display:none}'
++ '@media print{body.rc-pr{display:block!important}body.rc-pr>*:not(#rcPrint){display:none!important}body.rc-pr #rcPrint{display:block!important;background:var(--panel);color:var(--text);font-family:var(--font-body)}'
++ '#rcPrint .rp-pg{padding:0}#rcPrint .rp-br{break-before:page;page-break-before:always}'
++ '#rcPrint .rp-h{border-bottom:1.5px solid var(--navy);padding:0 0 5px;margin:0 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
++ '#rcPrint .rp-top{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-tiny);color:var(--muted)}#rcPrint .rp-top b{color:var(--navy);font-size:var(--fs-th)}'
++ '#rcPrint .rp-ti{font-size:var(--fs-section);font-weight:700;margin:3px 0 2px}#rcPrint .rp-me{font-size:var(--fs-th)}#rcPrint .rp-me i{font-style:normal;color:var(--navy-dim);margin:0 6px}'
++ '#rcPrint .rp-cd{display:flex;gap:8px;margin:0 0 8px}#rcPrint .rp-cd div{flex:1 1 0;border:1px solid var(--border);border-radius:6px;padding:4px 8px}#rcPrint .rp-cd small{display:block;font-size:var(--fs-tiny);color:var(--muted)}#rcPrint .rp-cd b{font-size:var(--fs-label)}'
++ '#rcPrint table.rp-t{width:100%;border-collapse:collapse;font-size:var(--fs-th);table-layout:fixed}#rcPrint .rp-t th,#rcPrint .rp-t td{border:1px solid var(--border);padding:3px 6px;text-align:start}'
++ '#rcPrint .rp-t thead th,#rcPrint .rp-t tfoot td{background:var(--box-bg);color:var(--navy);font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rcPrint .rp-t thead{display:table-header-group}'
++ '#rcPrint .rp-t .n{text-align:end;font-variant-numeric:tabular-nums}#rcPrint .rp-t tr{break-inside:avoid}#rcPrint .ltr{direction:ltr;unicode-bidi:isolate}'
++ '#rcPrint .rp-sg{display:flex;gap:24px;margin-top:28px}#rcPrint .rp-sg div{flex:1 1 0;border-top:1px solid var(--text);padding-top:4px;font-size:var(--fs-th);text-align:center}#rcPrint .rp-sg span{display:block;font-weight:600;margin-top:3px}'
++ '#rcPrint .rp-no{padding:16px;text-align:center;color:var(--muted)}}'
++ '.actbar .btn-soft.rc-undo{background:transparent;border-style:dashed;border-color:var(--muted);color:var(--muted)}.actbar .btn-soft.rc-undo:hover{background:var(--box-bg);border-style:solid;border-color:var(--navy);color:var(--navy)}.actbar .btn-soft.rc-undo:disabled{opacity:.5;cursor:default}'
++ '.actbar .rc-tip{font-size:var(--fs-hint);color:var(--muted)}tr:has([data-rcd]){cursor:pointer}.wrap .tile.rc-arc{align-items:center}.wrap .tile.rc-arc.none{border-style:dashed;border-color:var(--box-line)}.wrap .tile.rc-arc .none-t{color:var(--muted);font-weight:600}'
++ '.rc-arc .rc-act{display:flex;gap:6px;margin-inline-start:auto;flex:0 0 auto}.rc-arc .rc-act button{height:28px;padding:0 10px;border-radius:var(--box-r);border:1px solid var(--navy);background:var(--panel);color:var(--navy);font:600 var(--fs-hint) var(--font-body);cursor:pointer;white-space:nowrap}.rc-arc .rc-act button:hover{background:var(--navy);color:#fff}'
++ '.wrap .kpi-row.k6{grid-template-columns:repeat(6,minmax(0,1fr))}.wrap .kpi.k6{--k:var(--warn)}.wrap .kpi.k6::before{background:var(--warn)}@media (max-width:1180px){.wrap .kpi-row.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:700px){.wrap .kpi-row.k6{grid-template-columns:repeat(2,minmax(0,1fr))}}'
++ '.rc-ls{position:relative}.wrap .fld input.w-less{width:400px;max-width:100%}.wrap .fld input.w-lname{width:280px;max-width:100%}.wrap .fld select.w-acc{width:340px;max-width:100%}'
++ '.rc-lsl{display:none;position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:40;max-height:300px;overflow:auto;background:var(--panel);border:1px solid var(--box-line);border-radius:var(--box-r);padding:4px 0}.rc-lsl.on{display:block}'
++ '.rc-lsl div{padding:6px 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-lsl div .code{margin-inline-end:8px}.rc-lsl div.act,.rc-lsl div:hover{background:var(--box-bg);color:var(--navy)}'
++ '.rc-lsl div.ind{font-weight:600;color:var(--navy);border-bottom:1px solid var(--border);margin-bottom:2px}.rc-lsl i{display:block;padding:6px 12px;color:var(--muted);font-style:normal;font-size:var(--fs-hint)}'
++ '@media print{'
++ 'body.rc-card #lv1 .panel.fold .table-scroll,body.rc-card #lv1 .panel.fold .sum+*,body.rc-card #lv1 .fh,body.rc-card #lv1 .car,body.rc-card #lv1 .hintline,body.rc-card #lv1 .actbar{display:none!important}'
++ 'body.rc-card #lv1 .panel.fold{margin:0 0 4px!important}body.rc-card #lv1 .panel.fold .table-header-row{margin:0!important}'
++ 'body.rc-card #lv1 .row{display:flex!important;flex-wrap:wrap!important;gap:2px 22px!important;margin:0 0 4px!important}body.rc-card #lv1 .fld{margin:0!important;min-width:0!important;flex:0 0 auto!important;width:auto!important}'
++ 'body.rc-card #lv1 .fld label{font-size:var(--fs-tiny)!important;margin:0!important}body.rc-card #lv1 input,body.rc-card #lv1 select,body.rc-card #lv1 .fld>.ro{border:0!important;background:none!important;-webkit-appearance:none!important;appearance:none!important;padding:0!important;height:auto!important;min-height:0!important;width:auto!important;font-weight:600!important;color:var(--text)!important;box-shadow:none!important}'
++ 'body.rc-card #lv1 input::-webkit-calendar-picker-indicator{display:none}body.rc-card #lv1 .due-box,body.rc-card #lv1 .yrs,body.rc-card #lv1 .pc,body.rc-card #lv1 .tiny-btn{display:none!important}body.rc-card #lv1 .yrs td{padding:1px 6px!important}}';
+function css() { var s; if (document.getElementById('rc-cls-css')) { return; } s = document.createElement('style'); s.id = 'rc-cls-css'; s.textContent = CSS; document.head.appendChild(s); }
+function rows(pl) { var o = [], j; for (j = 0; j < pl.rows.length; j++) { if (pl.rows[j].j) { o.push(pl.rows[j].j); } } return o; }
+function todo(r) { var o = [], j; for (j = 0; j < r.length; j++) { if (!r[j].con && !r[j].ok) { o.push(r[j]); } } return o; }
+function gens(X, id) {
+var d = X.data(), o = [], j, g;
+for (j = 0; d && d.gen && j < d.gen.length; j++) { g = d.gen[j]; if (g[0] === id) { o.push({ i: g[1], doc: g[2], no: g[3], st: g[4], f: g[5], t: g[6], v: +g[7], e: g[8] || [], lk: g[9] || null, cb: g[10] || '', ab: g[11] || '' }); } }
+return o;
+}
+function cnt(G) { var n = 0, j; for (j = 0; j < G.length; j++) { n += G[j].e.length; } return n; }
+function mark(X, c, pl) {
+var G = c.id ? gens(X, c.id) : [], j, k, r, e, x;
+for (j = 0; j < pl.rows.length; j++) {
+r = pl.rows[j];
+if (r.j) { continue; }
+for (k = 0; k < G.length; k++) {
+if (r.f >= G[k].f && r.t <= G[k].t) {
+r.g = G[k].st === 'A' ? ['good', 'Posted to Co.'] : ['info', 'Generated, to post'];
+for (e = 0; e < G[k].e.length; e++) { if (G[k].e[e][2] === r.t) { x = G[k].e[e]; r.g.push(x[4] === 'PO' && x[7] != null ? '<span class="lnk ltr" data-rcd="" data-e="' + x[5] + '/' + x[6] + '/' + x[7] + '">' + x[5] + '/' + x[6] + '/' + x[7] + '</span>' : '<span class="lnk" data-rcd="' + k + '|' + e + '">' + X.T('Draft') + '</span>'); } }
+if (r.pd && !r.yr && !r.lock && !pl.err) { pl.open--; pl.gen = Math.round((pl.gen - r.v) * 100) / 100; }
+}
+}
+}
+}
+function src(I) { var k; for (k = 0; I && I.pays && k < I.pays.length; k++) { if (I.pays[k].ok) { return I.pays[k].e; } } return ''; }
+function ready(pl, blk) {
+var o = [], m = {}, j, r, x;
+if (pl.err || blk) { return o; }
+for (j = 0; j < pl.rows.length; j++) {
+r = pl.rows[j];
+if (r.j || r.lock || !r.pd || r.yr || r.g || r.v <= 0.005) { continue; }
+x = m[r.i]; if (!x) { x = m[r.i] = { i: r.i, f: r.f, n: 0, v: 0, e: 0, p: src(r.s) }; o.push(x); }
+x.n += r.n; x.v += r.v; x.e++; x.t = r.t;
+}
+for (j = 0; j < o.length; j++) { o[j].v = Math.round(o[j].v * 100) / 100; }
+return o;
+}
+function bar(X, c, pl, S, blk) {
+var h = '', k = X.con(c.id) || c, dis, G, dr = [], po = [], R, n = 0, j, wait = false;
+css();
+if (!X.reg() || !c.id || S.dirty) { return ''; }
+dis = busy || S.busy ? ' disabled' : '';
+G = gens(X, c.id); for (j = 0; j < G.length; j++) { (G[j].st === 'D' ? dr : po).push(G[j]); }
+R = ready(pl, blk); for (j = 0; j < R.length; j++) { n += R[j].e; }
+K = { X: X, c: c, k: k, pl: pl, u: todo(rows(pl)), G: G, dr: dr, po: po, R: R, n: n };
+if (dr.length) { h += '<button type="button" class="btn-soft rc-undo" data-rc="genundo"' + dis + '>' + X.T('Undo the generation') + '</button>'; }
+else if (po.length) { if (!po[po.length - 1].lk) { h += '<button type="button" class="btn-soft rc-undo" data-rc="unpost"' + dis + '>' + X.T('Undo the last posting') + '</button>'; } }
+else if (!K.u.length && (k.ca || []).length) { h += '<button type="button" class="btn-soft rc-undo" data-rc="undo"' + dis + '>' + X.T('Undo the approval of the Co. entries') + '</button>'; }
+if (K.u.length) { h += '<button type="button" class="btn-soft" data-rc="ok"' + dis + '>' + X.T('Approve the Co. closing entries') + ' (' + K.u.length + ')</button>'; }
+else if (dr.length) { h += '<button type="button" class="btn-soft" data-rc="post"' + dis + '>' + X.T('Post the entries') + ' (' + cnt(dr) + ')</button>'; }
+else if (R.length) { h += '<button type="button" class="btn-soft" data-rc="gen"' + dis + '>' + X.T('Generate the closing entries') + ' (' + n + ')</button>'; }
+if (po.length) { h += '<button type="button" class="btn-soft" data-rc="pr"' + (busy ? ' disabled' : '') + '>' + X.T('Print the closing entries') + '</button>'; }
+for (j = 0; j < pl.rows.length; j++) { if (!pl.rows[j].j && !pl.rows[j].lock && !pl.rows[j].pd) { wait = true; } }
+if (!K.u.length && !dr.length && !R.length && !blk && !pl.err && wait) { h += '<span class="rc-tip">' + X.T('Confirm the payment of the next instalment to generate its entries') + '</span>'; }
+if (k.clx) { h += '<span class="ask">' + X.T('An approved closing entry changed in Co.: review it') + '</span>'; }
+return h;
+}
+function say(t) { if (window.jmAsk) { window.jmAsk({ text: t, yes: K.X.T('OK'), info: true }); } }
+function send(a) {
+var X = K.X, j, l = [];
+for (j = 0; a === 'ok' && j < K.u.length; j++) { l.push(K.u[j].e); }
+busy = true; l.b = document.querySelectorAll('[data-rc]'); for (j = 0; j < l.b.length; j++) { l.b[j].disabled = true; }
+if (a === 'gen') { for (j = 0; j < K.R.length; j++) { l.push([K.R[j].i, K.R[j].f, K.R[j].n, K.R[j].v.toFixed(2), K.R[j].e].concat(K.R[j].p ? [K.R[j].p] : []).join('|')); } }
+X.post(a === 'ok' ? { x01: 'clsok', x02: K.c.id, x03: l.join(',') } : (a === 'undo' ? { x01: 'clsundo', x02: K.c.id } : (a === 'gen' ? { x01: 'gen', x02: K.c.id, x03: l.join('~') } : { x01: a, x02: K.c.id })), function (d) {
+busy = false;
+if (!d || !d.ok) { say((d && d.code && ERR[d.code] ? X.T(ERR[d.code]) : (d && d.error ? String(d.error) : X.T('The operation could not be saved'))) + (d && d.msg ? ': ' + d.msg : '')); }
+X.reload();
+});
+}
+function dmy(s) { return s ? s.substr(8, 2) + '/' + s.substr(5, 2) + '/' + s.substr(0, 4) : ''; }
+function now() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function st(X, x) { return X.T(x.e ? 'Posted to Co.' : 'Generated, to post'); }
+function list() {
+var o = [], j, k, g, e;
+for (j = 0; j < K.G.length; j++) { g = K.G[j]; if (g.st !== 'A') { continue; } for (k = 0; k < g.e.length; k++) { e = g.e[k]; o.push({ d: e[0], f: e[1], t: e[2], v: +e[3], e: e[4] === 'PO' && e[7] != null ? e[5] + '/' + e[6] + '/' + e[7] : null, i: g.i, cb: g.cb, ab: g.ab }); } }
+return o;
+}
+function dd(s) { return s.substr(8, 2) + '-' + s.substr(5, 2) + '-' + s.substr(0, 4); }
+function draft(X, c, k, p, x) {
+var m = X.T('Closing of annual contracts prepaid for month {m} for the period from {f} to {t}').replace('{m}', x.t.substr(5, 2) + '-' + x.t.substr(0, 4)).replace('{f}', dd(x.f)).replace('{t}', dd(x.t))
++ ' - ' + X.T('Instalment {i}').replace('{i}', x.i), a = String(k.acc || ''), c1 = k.c1 ? String(k.c1) : null, n1 = k.c1 ? X.c1n(k.c1) : '', n2 = p ? X.nm(p) : '', ml = m + (n2 ? ' - ' + n2 : '');
+return { ok: 1, y: x.t.substr(0, 4), t: 101, n: X.T('Draft'), dt: x.t, ds: m, lines: [[1, a, X.T(X.ACC[a] || ''), ml, x.v, c1, String(c.p), x.t, n1, n2], [2, '110602001000', X.T('Prepaid rent'), ml, -x.v, c1, String(c.p), x.t, n1, n2]] };
+}
+function who(X, r) {
+var a = [], b = [], j;
+for (j = 0; j < r.length; j++) { if (r[j].cb && !hasV(a, r[j].cb)) { a.push(r[j].cb); } if (r[j].ab && !hasV(b, r[j].ab)) { b.push(r[j].ab); } }
+return (a.length ? '<i>|</i><b>' + X.T('Created by') + ':</b> <span class="ltr">' + X.esc(a.join(', ')) + '</span>' : '') + (b.length ? '<i>|</i><b>' + X.T('Posted by') + ':</b> <span class="ltr">' + X.esc(b.join(', ')) + '</span>' : '');
+}
+function hasV(a, v) { var j; for (j = 0; j < a.length; j++) { if (a[j] === v) { return true; } } return false; }
+function head(X, c, p, sub, w) {
+return '<div class="rp-h"><div class="rp-top"><b>' + X.T('Co. Dashboard') + '</b><span>' + X.T('Printed') + ' <span class="ltr">' + now() + '</span></span></div><div class="rp-ti">' + X.T('New closing entries of the rent contract') + (sub ? ' <i>' + sub + '</i>' : '') + '</div>'
++ '<div class="rp-me"><b>' + X.T('Property') + ':</b> <span class="ltr">' + X.esc(c.p) + '</span> ' + X.esc(p ? X.nm(p) : '') + '<i>|</i><b>' + X.T('Contract term') + ':</b> <span class="ltr">' + X.dt(c.f) + ' - ' + X.dt(c.t) + '</span>' + (w || '') + '</div></div>';
+}
+function gv() { var s = 0, j; for (j = 0; j < K.G.length; j++) { s += K.G[j].v; } return Math.round(s * 100) / 100; }
+function sheet(X, c, p, r, E) {
+var h = '<div class="rp-pg">' + head(X, c, p, '', who(X, r)), j, t = 0, x;
+h += '<div class="rp-cd"><div><small>' + X.T('Contract value') + '</small><b>' + X.fmt(K.pl.tot) + '</b></div><div><small>' + X.T('Closed in Co.') + '</small><b>' + X.fmt(K.pl.closed) + '</b></div><div><small>' + X.T('Generated value') + '</small><b>' + X.fmt(gv()) + '</b></div><div><small>'
++ X.T('Entries') + '</small><b>' + r.length + '</b></div></div>';
+h += '<table class="rp-t"><colgroup><col style="width:5%"><col style="width:15%"><col style="width:12%"><col style="width:24%"><col style="width:26%"><col style="width:18%"></colgroup><thead><tr><th>#</th><th>' + X.T('Entry') + '</th><th>' + X.T('Entry date') + '</th><th>'
++ X.T('Period closed') + '</th><th>' + X.T('Status') + '</th><th class="n">' + X.T('Value') + '</th></tr></thead><tbody>';
+for (j = 0; j < r.length; j++) { x = r[j]; t += x.v; h += '<tr><td class="n">' + (j + 1) + '</td><td' + (x.e ? ' class="ltr">' + X.esc(x.e) : '>' + X.T('Draft')) + '</td><td>' + X.dt(x.d) + '</td><td>' + (x.f ? X.dt(x.f) + ' - ' + X.dt(x.t) : '<span class="ltr">' + x.d.substring(5, 7) + '/' + x.d.substring(0, 4) + '</span>') + '</td><td>' + st(X, x) + '</td><td class="n">' + X.fmt(x.v) + '</td></tr>'; }
+h += '</tbody><tfoot><tr><td colspan="5">' + X.T('TOTAL') + '</td><td class="n">' + X.fmt(Math.round(t * 100) / 100) + '</td></tr></tfoot></table>';
+for (j = 0, x = []; j < r.length; j++) { if (r[j].cb && !hasV(x, r[j].cb)) { x.push(r[j].cb); } }
+h += '<div class="rp-sg"><div>' + X.T('Prepared by') + (x.length ? '<span>' + X.esc(x.join(', ')) + '</span>' : '') + '</div><div>' + X.T('Reviewed by') + '</div><div>' + X.T('Approved by') + (K.k && K.k.ab ? '<span>' + X.esc(K.k.ab) + '</span>' : '') + '</div></div></div>';
+for (j = 0; j < r.length; j++) {
+h += '<div class="rp-pg rp-br">' + head(X, c, p, '<span class="ltr">' + (j + 1) + ' / ' + r.length + '</span>', who(X, [r[j]]))
++ (E[j] && E[j].ok && window.jmEntry && window.jmEntry.html ? window.jmEntry.html(E[j], { esc: X.esc, dmy: dmy }) : '<div class="rp-no">' + X.T('The entry could not be loaded') + ' <span class="ltr">' + X.esc(r[j].e || '') + '</span></div>') + '</div>';
+}
+return h;
+}
+function print() {
+var X = K.X, c = K.c, r = list(), p = X.prop(c.p), E = [], n = 0, b = document.querySelector('[data-rc="pr"]'), j;
+r.sort(function (a, b) { return a.d === b.d ? 0 : (a.d < b.d ? -1 : 1); });
+busy = true; if (b) { b.disabled = true; b.textContent = X.T('Loading the entries...'); }
+function done() {
+var o = document.getElementById('rcPrint'), t0 = document.title;
+busy = false; if (b) { b.disabled = false; b.textContent = X.T('Print the closing entries'); }
+if (!o) { o = document.createElement('div'); o.id = 'rcPrint'; document.body.appendChild(o); }
+o.innerHTML = sheet(X, c, p, r, E);
+function back() { document.body.classList.remove('rc-pr'); document.title = t0; window.removeEventListener('afterprint', back); }
+document.title = 'Rent_Closing_' + c.p; document.body.classList.add('rc-pr'); window.addEventListener('afterprint', back);
+window.print();
+}
+function pj(t) { if (typeof t !== 'string') { return t; } try { return JSON.parse(t); } catch (e) { return null; } }
+function one(j) {
+var q;
+if (!r[j].e) { E[j] = draft(X, c, K.k, p, r[j]); nxt(); return; }
+q = r[j].e.split('/');
+window.apex.server.process('GL_ENTRY_AJAX', { x01: 'entry', x02: q[0], x03: q[1], x04: q[2] }, { dataType: 'text',
+success: function (t) { E[j] = pj(t); nxt(); }, error: function () { E[j] = null; nxt(); } });
+}
+function nxt() { n++; if (n < r.length) { one(n); } else { done(); } }
+function bat(s) {
+var ix = [], ks = [], j;
+for (j = s; j < r.length && ix.length < 40; j++) { if (r[j].e) { ix.push(j); ks.push(r[j].e); } else { E[j] = draft(X, c, K.k, p, r[j]); } }
+if (!ix.length) { done(); return; }
+window.apex.server.process('GL_ENTRY_AJAX', { x01: 'entries', x02: ks.join(',') }, { dataType: 'text',
+success: function (t) {
+var d = pj(t), k;
+if (!d || !d.list) { n = ix[0]; one(n); return; }
+for (k = 0; k < ix.length; k++) { E[ix[k]] = d.list[k] || null; }
+if (j < r.length) { bat(j); } else { done(); }
+},
+error: function () { n = ix[0]; one(n); } });
+}
+if (!r.length) { return; }
+bat(0);
+}
+document.addEventListener('click', function (e) {
+var t = e.target.closest ? e.target.closest('tr') : null, l = t ? t.querySelector('[data-rcd]') : null, q, x, g;
+if (!l || !K || !window.jmEntry) { return; }
+q = l.getAttribute('data-rcd');
+if (!q) { q = l.getAttribute('data-e').split('/'); window.jmEntry.open(+q[0], +q[1], +q[2]); return; }
+if (!window.jmEntry.show) { return; }
+q = q.split('|'); g = gens(K.X, K.c.id)[+q[0]]; x = g && g.e[+q[1]];
+if (x) { window.jmEntry.show(draft(K.X, K.c, K.k, K.X.prop(K.c.p), { d: x[0], f: x[1], t: x[2], v: +x[3], i: g.i }), K.X.T('Draft entry')); }
+});
+document.addEventListener('click', function (e) {
+var g = e.target.closest ? e.target.closest('[data-rc]') : null, a, X;
+if (!g || g.disabled || !K || busy) { return; }
+a = g.getAttribute('data-rc'); X = K.X;
+if (a === 'pr') { print(); return; }
+if (!window.jmAsk) { send(a); return; }
+if (a === 'gen') { window.jmAsk({ text: X.Tn('Generate {n} closing entries as drafts? Nothing is written to Co. before the posting.', K.n), yes: X.T('Yes, generate'), no: X.T('Cancel'), onYes: function () { send('gen'); } }); }
+else if (a === 'post') { window.jmAsk({ text: X.Tn('Post {n} closing entries to Co.? They are written to the ledger now.', cnt(K.dr)), yes: X.T('Yes, post'), no: X.T('Cancel'), onYes: function () { send('post'); } }); }
+else if (a === 'genundo') { window.jmAsk({ text: X.T('Drop the generated drafts of this contract?'), yes: X.T('Yes, drop'), no: X.T('Cancel'), onYes: function () { send('genundo'); } }); }
+else if (a === 'unpost') { window.jmAsk({ text: X.T('Take the last posted closing entries back from Co.?'), yes: X.T('Yes, undo'), no: X.T('Cancel'), onYes: function () { send('unpost'); } }); }
+else if (a === 'ok') { window.jmAsk({ text: X.Tn('Approve {n} closing entries read from Co. on this contract?', K.u.length), yes: X.T('Yes, approve'), no: X.T('Cancel'), onYes: function () { send('ok'); } }); }
+else { window.jmAsk({ text: X.T('Take back the approval of the closing entries of this contract?'), yes: X.T('Yes, undo'), no: X.T('Cancel'), onYes: function () { send('undo'); } }); }
+}, false);
+css();
+var A = null;
+function arc(X, c, S) {
+var d = X.data(), a = c.id && d && d.arc ? d.arc[c.id] : null, n = a ? a[0] : 0, b = '';
+css();
+if (!c.id || !window.jmArch) { return ''; }
+A = { X: X, id: String(c.id), n: n, d: a ? a[1] : null };
+if (n) { b += '<button type="button" data-ra="v">' + X.T('View') + '</button>'; }
+if (X.reg() && !S.dirty) { b += '<button type="button" data-ra="u">' + X.T(n ? 'Replace' : '+ Attach') + '</button>'; }
+return '<div class="tile rc-arc' + (n ? '' : ' none') + '"><span class="f-ico"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.3 3.3 0 0 1 4.7 4.7L10.2 18.7a1.7 1.7 0 0 1-2.4-2.4L15.5 8.6"></path></svg></span><div><small>' + X.T('Contract copy') + '</small>'
++ (n ? '<b>' + X.Tn(n > 1 ? '{n} copies' : 'Attached', n) + '</b>' : '<b class="none-t">' + X.T('No copy attached') + '</b>') + '</div>' + (b ? '<span class="rc-act">' + b + '</span>' : '') + '</div>';
+}
+var LQ = null, LL = null, LN = {}, lb = false, lt = 0, RS = [], AC = -1, nx = '', mk = null, fo = null, tb = 0, tt = 0, qt = false;
+function nrm(s) { return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\u0622\u0623\u0625]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+function words(o) {
+var w = o.k.split(' '), j, a = [], i1 = '', i2 = '', z;
+for (j = 0; j < w.length; j++) { z = w[j].length > 4 && /^(\u0648|\u0628)\u0627\u0644/.test(w[j]) ? w[j].substring(3) : (w[j].length > 3 && /^(\u0627\u0644|\u0644\u0644)/.test(w[j]) ? w[j].substring(2) : w[j]); a.push(w[j]); if (z !== w[j]) { a.push(z); } i1 += w[j].charAt(0); i2 += z.charAt(0); }
+o.w = a; o.i1 = i1; o.i2 = i2;
+}
+function hit(o, q) {
+var t, j, i, q2;
+if (!q) { return true; }
+if (/^\d+$/.test(q)) { return String(o.c).indexOf(q) === 0; }
+if (o.k == null) { o.k = nrm(o.n); words(o); }
+q2 = q.replace(/ /g, '');
+if (o.k.indexOf(q) >= 0 || o.i1.indexOf(q2) === 0 || o.i2.indexOf(q2) === 0) { return true; }
+if (q2 === q && q2.length > 1 && q2.length < 6) { for (i = 0, j = 0; j < o.i2.length && i < q2.length; j++) { if (o.i2.charAt(j) === q2.charAt(i)) { i++; } } if (i === q2.length && o.i2.charAt(0) === q2.charAt(0)) { return true; } }
+t = q.split(' ');
+for (j = 0; j < t.length; j++) { for (i = 0; i < o.w.length && String(o.w[i]).indexOf(t[j]) !== 0; i++) { } if (i === o.w.length) { return false; } }
+return true;
+}
+function lsn(X, c) { var l = X.less(c); return LN[c] || (l ? l.n : ''); }
+function less(X, S, draw, ed) {
+var c = S.c, T = X.T, v = c.ind ? T('Individual') : (c.ls ? c.ls + ' ' + lsn(X, c.ls) : ''), dis = ed ? '' : ' disabled';
+css(); LQ = { X: X, S: S, draw: draw };
+return '<div class="fld"><label>' + T('Lessor') + '</label><div class="rc-ls"><input type="text" class="w-less" data-lq="1" autocomplete="off" spellcheck="false" placeholder="' + T('Code or name of the lessor') + '" value="' + X.esc(v) + '"' + dis + '><div class="rc-lsl"></div></div></div>'
++ (c.ind ? '<div class="fld"><label>' + T('Lessor name') + '</label><input type="text" class="w-lname" data-f="ln" maxlength="200" autocomplete="off" value="' + X.esc(c.ln || '') + '"' + dis + '></div>' : '');
+}
+function lsLoad(inp) {
+var X = LQ.X;
+if (lb || (LL && new Date().getTime() - lt < 15000)) { return; }
+lb = true; lt = new Date().getTime();
+X.post({ x01: 'less' }, function (d) {
+var j; lb = false;
+if (d && d.ok && d.less) { LL = []; for (j = 0; j < d.less.length; j++) { LL.push({ c: +d.less[j][0], n: d.less[j][1] }); LN[+d.less[j][0]] = d.less[j][1]; } LL.sort(function (a, b) { return a.c - b.c; }); }
+if (document.activeElement === inp) { lsShow(inp); }
+});
+}
+function lsShow(inp) {
+var X = LQ.X, T = X.T, q = inp.getAttribute('data-t') ? nrm(inp.value) : '', a = LL || X.lessList().slice().sort(function (x, y) { return x.c - y.c; }), j, h = '', c = LQ.S.c;
+RS = [{ c: 0, n: T('Individual') }]; AC = -1;
+for (j = 0; j < a.length && RS.length < 100; j++) { if (hit(a[j], q)) { RS.push(a[j]); if (!q && +a[j].c === +c.ls) { AC = RS.length - 1; } } }
+LQ.q = q ? inp.value.replace(/^\s+|\s+$/g, '') : '';
+if (q && RS.length > 1) { AC = 1; } else if (q || c.ind) { AC = 0; }
+for (j = 0; j < RS.length; j++) { h += '<div data-li="' + j + '" class="' + (j ? '' : 'ind') + (j === AC ? ' act' : '') + '">' + (RS[j].c ? '<span class="code">' + RS[j].c + '</span>' : '') + X.esc(RS[j].n) + '</div>'; }
+if (q && RS.length < 2) { h += '<i>' + T('No lessor found') + '</i>'; }
+inp.nextSibling.innerHTML = h; inp.nextSibling.className = 'rc-lsl on'; lsMark(inp);
+}
+function lsMark(inp) {
+var b = inp.nextSibling, a = b.children, j, y;
+for (j = 0; j < a.length; j++) {
+a[j].className = a[j].className.replace(/ ?act/, '') + (j === AC ? ' act' : '');
+if (j === AC) { y = a[j].offsetTop; if (y < b.scrollTop) { b.scrollTop = y; } else if (y + a[j].offsetHeight > b.scrollTop + b.clientHeight) { b.scrollTop = y + a[j].offsetHeight - b.clientHeight; } }
+}
+}
+function lsHide(inp) { inp.nextSibling.className = 'rc-lsl'; inp.removeAttribute('data-t'); }
+function pick(j) {
+var o = RS[j], S = LQ ? LQ.S : null, c = S ? S.c : null;
+if (!o || !c) { return; }
+if (o.c) { c.ls = o.c; c.ind = false; c.ln = ''; } else { c.ls = null; c.ind = true; c.ln = c.ln || (LQ.q && nrm(LQ.X.T('Individual')).indexOf(nrm(LQ.q)) !== 0 ? LQ.q : ''); nx = 'ln'; }
+S.dirty = true; S.saved = false; S.msg = ''; qt = true; LQ.draw(); setTimeout(function () { qt = false; }, 50);
+}
+function key(e) { return e && e.getAttribute ? (e.getAttribute('data-f') || (e.getAttribute('data-lq') ? 'lq' : '') || e.getAttribute('data-k') || '') + (e.getAttribute('data-i') ? '|' + e.getAttribute('data-i') : '') : ''; }
+function fk() {
+var n = new Date().getTime(), k, d = 0;
+if (nx) { k = nx; }
+else if (mk && n - mk.t < 700) { k = mk.k; }
+else { k = key(document.activeElement) || (fo && n - fo.t < 700 ? fo.k : ''); d = n - tt < 700 ? tb : 0; }
+nx = ''; mk = null; fo = null; tt = 0;
+return k ? { k: k, d: d } : null;
+}
+function fb(o) {
+var r = document.getElementById('lv1'), a, j, i = -1, el;
+if (!o || !r) { return; }
+a = r.querySelectorAll('input:not([disabled]),select:not([disabled]),button:not([disabled]),textarea:not([disabled])');
+for (j = 0; j < a.length; j++) { if (key(a[j]) === o.k) { i = j; break; } }
+if (i < 0 || i + o.d < 0 || i + o.d >= a.length) { return; }
+el = a[i + o.d];
+setTimeout(function () { try { el.focus(); if (o.d && el.select && el.type === 'text') { el.select(); } } catch (e) { } }, 0);
+}
+document.addEventListener('keydown', function (e) {
+var t = e.target, k = e.key, b, open;
+mk = null;
+if (k !== 'Tab') { tt = 0; } else { tb = e.shiftKey ? -1 : 1; tt = new Date().getTime(); fo = { k: key(t), t: tt }; }
+if (k === 'Tab' && t.type === 'text' && t.getAttribute('data-f') && t.value !== t.defaultValue && t.closest && t.closest('#lv1')) { e.preventDefault(); t.blur(); return; }
+if (!t.getAttribute || !t.getAttribute('data-lq') || !LQ) { return; }
+b = t.nextSibling; open = b && b.className.indexOf('on') >= 0;
+if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); if (!open) { lsShow(t); return; } AC = Math.max(0, Math.min(RS.length - 1, AC + (k === 'ArrowDown' ? 1 : -1))); lsMark(t); }
+else if (k === 'Enter') { e.preventDefault(); if (open && AC >= 0) { pick(AC); } }
+else if (k === 'Escape') { if (open) { e.preventDefault(); t.value = t.defaultValue; lsHide(t); } }
+else if (k === 'Tab' && open && t.getAttribute('data-t') && AC >= 0) { e.preventDefault(); pick(AC); }
+}, true);
+document.addEventListener('input', function (e) { var t = e.target; if (t.getAttribute && t.getAttribute('data-lq') && LQ) { t.setAttribute('data-t', '1'); lsShow(t); } }, false);
+document.addEventListener('focusin', function (e) { var t = e.target; if (t.getAttribute && t.getAttribute('data-lq') && LQ) { if (t.select) { t.select(); } if (!qt) { lsShow(t); } lsLoad(t); } }, false);
+document.addEventListener('focusout', function (e) {
+var t = e.target, r = document.getElementById('lv1');
+if (r && r.contains(t)) { fo = { k: key(t), t: new Date().getTime() }; }
+if (t.getAttribute && t.getAttribute('data-lq')) { if (t.getAttribute('data-t')) { t.value = t.defaultValue; } lsHide(t); }
+}, false);
+document.addEventListener('mousedown', function (e) {
+var g = e.target.closest ? e.target.closest('[data-li]') : null, r = document.getElementById('lv1'), f;
+if (g) { e.preventDefault(); pick(+g.getAttribute('data-li')); return; }
+if (r && r.contains(e.target)) { f = e.target.closest ? e.target.closest('input,select,button,textarea') : null; mk = { k: key(f), t: new Date().getTime() }; }
+}, true);
+document.addEventListener('click', function (e) {
+var g = e.target.closest ? e.target.closest('[data-ra]') : null;
+if (!g || !A || !window.jmArch) { return; }
+if (g.getAttribute('data-ra') === 'v') { window.jmArch.view({ kind: 'R', code: A.id, done: A.X.reload }, A.d); }
+else { window.jmArch.upload({ type: 'RN_CON', kind: 'R', code: A.id, replace: A.n > 0, title: A.X.T('Rent contract copy'), done: A.X.reload }); }
+});
+var CO = null, cb = false;
+function cOpt(X, a, v) { var o = '<option value=""></option>', j, n; for (j = 0; a && j < a.length; j++) { n = window.JM_LANG === 'AR' ? a[j][1] : (a[j][2] || a[j][1]); o += '<option value="' + a[j][0] + '"' + (String(v) === a[j][0] ? ' selected' : '') + '>' + a[j][0] + ' ' + X.esc(n || '') + '</option>'; } return o; }
+function card(X, S, draw, ed) {
+var c = S.c, p = S.p, T = X.T, j, o = '<option value=""></option>', a = ['H', 'W', 'O', 'S'];
+c.cn = 0;
+if (!ed || !p || c.st === 'A' || (p.ty && p.acc && p.c1)) { return ''; }
+css(); c.cn = 1;
+if (c.cp !== p.c) { c.cp = p.c; c.cty = p.ty || ''; c.cacc = p.acc ? String(p.acc) : ''; c.cc1 = p.c1 ? String(p.c1) : ''; }
+if (!CO && !cb) { cb = true; X.post({ x01: 'cardopt' }, function (d) { cb = false; if (d && d.ok) { CO = d; draw(); } }); }
+for (j = 0; j < a.length; j++) { o += '<option value="' + a[j] + '"' + (c.cty === a[j] ? ' selected' : '') + '>' + X.tyn(a[j]) + '</option>'; }
+return '<div class="fld"><label>' + T('Property type') + '</label><select data-f="cty">' + o + '</select></div>'
++ '<div class="fld"><label>' + T('Expense account') + '</label><select data-f="cacc" class="w-acc">' + cOpt(X, CO ? CO.acc : null, c.cacc) + '</select></div>'
++ '<div class="fld"><label>' + T('Cost center 1') + '</label><select data-f="cc1" class="w-acc">' + cOpt(X, CO ? CO.cc1 : null, c.cc1) + '</select></div></div><div class="row">';
+}
+function cx(S, o) { var c = S.c; if (!c.cn) { return ''; } if (!c.cty || !c.cacc || !c.cc1) { return 'E_CARD'; } o.x12 = c.cty; o.x13 = c.cacc; o.x14 = c.cc1; return ''; }
+var E = { E_CARD: 'Choose the type and the expense account and cost center 1 of the property', E_CARDSET: 'The property card is already complete. Refresh the register', E_NOPROP: 'The property is not a rent cost center in Co.',
+E_CARDACC: 'The expense account must be a detail account of group 42', E_CARDCC: 'Cost center 1 must be a detail center' };
+window.rentCls = { bar: bar, mark: mark, arc: arc, less: less, fk: fk, fb: fb, card: card, cx: cx, E: E };
+}());
+</script>
+
+<script>
+(function () {
+var done = false,
+CSS = '@media print{#rcPrint .cd{font-size:var(--fs-body);line-height:1.3}#rcPrint .cd .rp-top{font-size:var(--fs-hint)}#rcPrint .cd .rp-top b{font-size:var(--fs-section)}#rcPrint .cd .rp-ti{font-size:var(--fs-figure);margin:4px 0}#rcPrint .cd .rp-me{font-size:var(--fs-body)}'
++ '#rcPrint .cd-g{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 8px}#rcPrint .cd-g td{border:1px solid var(--border);padding:3px 8px;vertical-align:top;overflow:hidden}'
++ '#rcPrint .cd-g small,#rcPrint .cd .rp-cd small{display:block;font-size:var(--fs-hint);color:var(--muted)}#rcPrint .cd-g b{font-size:var(--fs-body);font-weight:600}'
++ '#rcPrint .cd .rp-cd{margin:0 0 8px}#rcPrint .cd .rp-cd div{padding:4px 8px}#rcPrint .cd .rp-cd b{display:block;font-size:var(--fs-panel);font-variant-numeric:tabular-nums}'
++ '#rcPrint .cd-h{font-size:var(--fs-section);font-weight:700;color:var(--navy);margin:9px 0 4px;break-after:avoid}#rcPrint .cd-h i{font-style:normal;font-weight:400;color:var(--muted);margin:0 6px}'
++ '#rcPrint .cd .rp-t{font-size:var(--fs-body)}#rcPrint .cd .rp-t th,#rcPrint .cd .rp-t td{padding:3px 7px;vertical-align:top}'
++ '#rcPrint .cd tr.g td{background:var(--box-bg);color:var(--navy);font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}#rcPrint .cd tr.g span{margin-inline-end:14px}'
++ '#rcPrint .cd .rp-sg{break-inside:avoid;margin-top:30px}#rcPrint .cd .rp-sg div{font-size:var(--fs-body)}#rcPrint .cd-st{font-weight:600}}',
+PG = '@page{size:A4 portrait!important;margin:10mm!important}';
+function css() { var s; if (done) { return; } done = true; s = document.createElement('style'); s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
+function now() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function txt(h) { return String(h || '').replace(/<[^>]+>/g, ''); }
+function cell(lb, v, n) { return '<td colspan="' + (n || 3) + '"><small>' + lb + '</small><b>' + (v || '&mdash;') + '</b></td>'; }
+function ltr(v) { return '<span class="ltr">' + v + '</span>'; }
+function sheet(X, c, p) {
+var T = X.T, R = window.rcCon, Q = window.rcProp, D = X.data(), k = X.con(c.id) || c, l = X.less(c.ind ? null : (c.ls || p.ls)), sc = R.sched(X, p, c), pl = R.plan(p, c, sc), ys = R.years(c), a = D && D.arc && c.id ? D.arc[c.id] : null,
+paid = 0, sum = 0, yy = -1, j, i, r, e, d, v, Y = {}, yl = [], y, f, h, s1 = 0, s2 = 0, n1 = 0, n2 = 0;
+for (j = 0; j < sc.length; j++) { paid += sc[j].paid || 0; }
+paid = Math.round(paid * 100) / 100;
+h = '<div class="rp-pg cd"><div class="rp-h"><div class="rp-top"><b>' + T('Co. Dashboard') + '</b><span>' + T('Printed') + ' ' + ltr(now()) + '</span></div><div class="rp-ti">' + T('Rent contract card') + '</div><div class="rp-me"><b>' + T('Property') + ':</b> ' + ltr(X.esc(p.c)) + ' ' + X.esc(X.nm(p))
++ '<i>|</i><b>' + T('Contract status') + ':</b> <span class="cd-st">' + (c.st === 'A' ? (k.ab ? T('Approved by {u} on {d}').replace('{u}', X.esc(k.ab)).replace('{d}', X.dt(k.at)) : T('Contract approved')) : T('Contract not approved')) + '</span></div></div>';
+h += '<table class="cd-g"><colgroup>' + new Array(13).join('<col>') + '</colgroup><tr>' + cell(T('Property'), ltr(X.esc(p.c)) + ' ' + X.esc(X.nm(p)), 6) + cell(T('Lessor'), l ? (String(c.ls || p.ls).charAt(0) === 'i' ? '' : ltr(X.esc(c.ls || p.ls)) + ' ') + X.esc(l.n) : (c.ln ? X.esc(c.ln) : ''), 6)
++ '</tr><tr>' + cell(T('Contract number'), c.no ? ltr(X.esc(c.no)) : '') + cell(T('Property type'), p.ty ? X.tyn(p.ty) : '') + cell(T('Tax number'), l && l.tx ? ltr(X.esc(l.tx)) : '') + cell(T('Contract copy'), T(a && a[0] ? 'Attached' : 'No copy attached'))
++ '</tr><tr>' + cell(T('Contract start'), X.dt(c.f)) + cell(T('Contract end'), X.dt(c.t)) + cell(T('Term'), R.term(c)) + cell(T('Payment cycle'), R.cyn(c.cyc)) + '</tr><tr>'
++ cell(T('Expense account'), p.acc ? ltr(p.acc) + ' ' + (X.ACC[p.acc] ? T(X.ACC[p.acc]) : '') : '', 4) + cell(T('Cost center 1'), p.c1 ? ltr(p.c1) + ' ' + X.esc(X.c1n(p.c1)) : '', 4) + cell(T('Cost center 2'), ltr(X.esc(p.c)) + ' ' + X.esc(X.nm(p)), 4) + '</tr></table>';
+h += '<div class="rp-cd"><div><small>' + T('Contract value') + '</small><b>' + X.fmt(pl.tot) + '</b></div><div><small>' + T('Paid amount') + '</small><b>' + X.fmt(paid) + '</b></div><div><small>' + T('Remaining to pay') + '</small><b>' + X.fmt(Math.max(0, Math.round((pl.tot - paid) * 100) / 100))
++ '</b></div><div><small>' + T('Closed in Co.') + '</small><b>' + X.fmt(pl.closed) + '</b></div><div><small>' + T('Remaining to close') + '</small><b>' + X.fmt(Math.max(0, Math.round((pl.tot - pl.closed) * 100) / 100)) + '</b></div></div>';
+h += '<div class="cd-h">' + T('Payment schedule') + '<i>|</i>' + sc.length + '</div><table class="rp-t"><colgroup><col style="width:4%"><col style="width:12%"><col style="width:23%"><col style="width:11%"><col style="width:16%"><col style="width:12%"><col style="width:11%"><col style="width:11%"></colgroup><thead><tr><th>#</th><th>'
++ T('Payment due date') + '</th><th>' + T('Period') + '</th><th class="n">' + T('Value') + '</th><th>' + T('Payment entry') + '</th><th>' + T('Paid on') + '</th><th class="n">' + T('Paid amount') + '</th><th>' + T('Status') + '</th></tr></thead><tbody>';
+for (j = 0; j < sc.length; j++) {
+r = sc[j]; e = ''; d = ''; sum += r.v;
+if (ys.length > 1 && r.y !== yy) { yy = r.y; h += '<tr class="g"><td colspan="8"><span>' + X.Tn('Year {n}', yy + 1) + '</span><span>' + X.dt(ys[yy].f) + ' - ' + X.dt(ys[yy].t) + '</span><span>' + T('Yearly rent') + ' ' + ltr(X.fmt(ys[yy].rent)) + '</span><span>' + R.cyn(ys[yy].cyc) + '</span></td></tr>'; }
+for (i = 0; i < r.pays.length; i++) { e += (i ? '<br>' : '') + ltr(X.esc(r.pays[i].e)); d += (i ? '<br>' : '') + X.dt(r.pays[i].d); }
+h += '<tr><td class="n">' + (j + 1) + '</td><td>' + X.dt(r.f) + '</td><td>' + X.dt(r.f) + ' - ' + X.dt(r.t) + '</td><td class="n">' + X.fmt(r.v) + '</td><td>' + (e || '&mdash;') + '</td><td>' + (d || '&mdash;') + '</td><td class="n">' + (r.paid ? X.fmt(r.paid) : '&mdash;') + '</td><td>' + txt(R.stChip(r)) + '</td></tr>';
+}
+h += '</tbody><tfoot><tr><td colspan="3">' + T('TOTAL') + '</td><td class="n">' + X.fmt(Math.round(sum * 100) / 100) + '</td><td colspan="2"></td><td class="n">' + X.fmt(paid) + '</td><td></td></tr></tfoot></table>';
+for (j = 0; j < pl.rows.length; j++) {
+r = pl.rows[j]; y = r.t.substring(0, 4);
+if (!Y[y]) { Y[y] = { n1: 0, v1: 0, n2: 0, v2: 0 }; yl.push(y); }
+if (r.j) { Y[y].n1++; Y[y].v1 += r.v; } else if (!pl.err && !r.lock) { Y[y].n2++; Y[y].v2 += r.v; }
+}
+if (yl.length) {
+yl.sort();
+h += '<div class="cd-h">' + T('Closing entries by year') + '</div><table class="rp-t"><colgroup><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup><thead><tr><th>' + T('Year') + '</th><th class="n">' + T('Entries in Co.') + '</th><th class="n">'
++ T('Closed in Co.') + '</th><th class="n">' + T('Entries to generate') + '</th><th class="n">' + T('Remaining to close') + '</th></tr></thead><tbody>';
+for (j = 0; j < yl.length; j++) { f = Y[yl[j]]; n1 += f.n1; s1 += f.v1; n2 += f.n2; s2 += f.v2; h += '<tr><td>' + yl[j] + '</td><td class="n">' + (f.n1 || '&mdash;') + '</td><td class="n">' + (f.n1 ? X.fmt(f.v1) : '&mdash;') + '</td><td class="n">' + (f.n2 || '&mdash;') + '</td><td class="n">' + (f.n2 ? X.fmt(f.v2) : '&mdash;') + '</td></tr>'; }
+h += '</tbody><tfoot><tr><td>' + T('TOTAL') + '</td><td class="n">' + n1 + '</td><td class="n">' + X.fmt(Math.round(s1 * 100) / 100) + '</td><td class="n">' + n2 + '</td><td class="n">' + X.fmt(Math.round(s2 * 100) / 100) + '</td></tr></tfoot></table>';
+}
+f = Q && Q.feeList ? Q.feeList(X, p, c.id || -1) : [];
+if (f.length) {
+v = 0;
+h += '<div class="cd-h">' + T('Fees on the contract') + '<i>|</i>' + f.length + '</div><table class="rp-t"><colgroup><col style="width:15%"><col style="width:11%"><col style="width:12%"><col style="width:62%"></colgroup><thead><tr><th>' + T('Payment entry') + '</th><th>' + T('Paid on') + '</th><th class="n">' + T('Value')
++ '</th><th>' + T('Memo') + '</th></tr></thead><tbody>';
+for (j = 0; j < f.length; j++) { v += f[j].v; h += '<tr><td>' + ltr(X.esc(f[j].e)) + '</td><td>' + X.dt(f[j].d) + '</td><td class="n">' + X.fmt(f[j].v) + '</td><td>' + X.esc(f[j].m) + '</td></tr>'; }
+h += '</tbody><tfoot><tr><td colspan="2">' + T('TOTAL') + '</td><td class="n">' + X.fmt(Math.round(v * 100) / 100) + '</td><td></td></tr></tfoot></table>';
+}
+return h + '<div class="rp-sg"><div>' + T('Prepared by') + (k.eb ? '<span>' + X.esc(k.eb) + '</span>' : '') + '</div><div>' + T('Reviewed by') + '</div><div>' + T('Approved by') + (c.st === 'A' && k.ab ? '<span>' + X.esc(k.ab) + '</span>' : '') + '</div></div></div>';
+}
+function print(X, c, p) {
+var o = document.getElementById('rcPrint'), t0 = document.title, pg;
+if (!p || !c || !window.rcCon || !window.rcCon.plan) { return false; }
+css();
+if (!o) { o = document.createElement('div'); o.id = 'rcPrint'; document.body.appendChild(o); }
+o.innerHTML = sheet(X, c, p);
+pg = document.createElement('style'); pg.appendChild(document.createTextNode(PG)); document.body.appendChild(pg);
+function back() { if (pg.parentNode) { pg.parentNode.removeChild(pg); } document.body.classList.remove('rc-pr'); document.title = t0; window.removeEventListener('afterprint', back); }
+document.title = 'Rent_Contract_' + p.c; document.body.classList.add('rc-pr'); window.addEventListener('afterprint', back);
+window.print();
+return true;
+}
+window.rcCard = { print: print, sheet: sheet };
+}());
+</script>
+
+</div></div></div>
+<footer class="t-Footer"><div class="t-Footer-top"><a href="#top" class="t-Footer-topButton" title="Back to top"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><polyline points="18 15 12 9 6 15"></polyline></svg></a></div></footer>
+<script src="js/p0_sidebar.compact.js"></script>
+<script src="js/p0_sales.doc.compact.js"></script>
+<script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
+<script src="js/rents_rent.compact.js"></script>
+<script src="../shim/responsive.js"></script>
+</body></html>

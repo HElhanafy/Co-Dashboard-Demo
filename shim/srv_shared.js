@@ -51,9 +51,19 @@
             return { rows: D.customers.filter(function (c) { return String(c[0]).indexOf(ct) === 0 || String(c[1]).toUpperCase().indexOf(ct) !== -1; })
                 .sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }).slice(0, 20).map(function (c) { return [String(c[0]), c[1]]; }) };
         }
+        /* ic (06/12/2026): the classes the customer bought from, by code */
+        if (cmd === 'ic') {
+            var kc = p.x03 || '', hk = {}, kl = lines('invL', D.invL);
+            D.inv.forEach(function (r) {
+                if (r[14] !== 'I' || r[4] !== kc) return;
+                (kl[r[0]] || []).forEach(function (l) { var x = H.item[l[1]]; if (x) hk[x[2]] = 1; });
+            });
+            return { rows: D.classes.map(function (n, i) { return [String(i + 1), n, i]; }).filter(function (c) { return hk[c[2]]; }).map(function (c) { return [c[0], c[1]]; }) };
+        }
         if (cmd === 'is') {
-            var it = String(p.x02 || '').toUpperCase(), ic = p.x03 || '', last = {}, il = lines('invL', D.invL);
-            function hit(x) { return x && (String(x[0]).indexOf(it) === 0 || String(x[1]).toUpperCase().indexOf(it) !== -1); }
+            var it = String(p.x02 || '').toUpperCase(), ic = p.x03 || '', cl = ic ? String(p.x04 || '') : '', last = {}, il = lines('invL', D.invL);
+            function hit(x) { return x && (!cl || String(x[2] + 1) === cl) && (String(x[0]).indexOf(it) === 0 || String(x[1]).toUpperCase().indexOf(it) !== -1); }
+            if (!cl && it.length < 2) return { rows: [] };
             if (!ic) return { rows: D.items.filter(hit).slice(0, 20).map(function (x) { return [String(x[0]), x[1]]; }) };
             D.inv.forEach(function (r) {
                 if (r[14] !== 'I' || r[4] !== ic) return;
@@ -61,7 +71,7 @@
             });
             return { rows: Object.keys(last).filter(function (k) { return hit(H.item[k]); })
                 .sort(function (a, b) { return last[a] < last[b] ? 1 : last[a] > last[b] ? -1 : (a < b ? -1 : 1); })
-                .slice(0, 20).map(function (k) { return [String(k), H.item[k][1]]; }) };
+                .slice(0, cl ? 200 : 20).map(function (k) { return [String(k), H.item[k][1]]; }) };
         }
         /* sl . days (page DAILY, 30/11/2026): the salesmen that hold invoices, and one salesman day by day = the documents and the net of docs */
         if (cmd === 'sl') {

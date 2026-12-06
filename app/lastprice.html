@@ -31,30 +31,42 @@
     </div>
 
     <div class="lp-filters" id="lpFilters">
-        <div class="lp-frow lp-fc" id="lpCustRow">
-            <label for="lpCustInput"><i class="lp-step">1</i><span>Customer</span></label>
-            <div class="search-select ico-cust" id="lpCustBox">
-                <input type="text" id="lpCustInput" autocomplete="off" placeholder="Name or code">
-                <button type="button" class="clear-btn" id="lpCustClear" style="display:none">&times;</button>
-                <div class="ss-menu" id="lpCustMenu"></div>
+        <div class="f-sec f-cu" id="lpCustRow">
+            <div class="f-head"><span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6l8-3 8 3v14"></path><path d="M3 20h18"></path><path d="M9 20v-5h6v5"></path></svg></span><span>Customer</span></div>
+            <div class="f-body">
+                <div class="search-select" id="lpCustBox">
+                    <svg class="ss-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="lpCustInput" autocomplete="off" placeholder="Name or code">
+                    <button type="button" class="clear-btn" id="lpCustClear" style="display:none">&times;</button>
+                    <div class="ss-menu" id="lpCustMenu"></div>
+                </div>
             </div>
         </div>
-        <div class="lp-frow lp-fi" id="lpItemRow">
-            <label for="lpItemInput"><i class="lp-step">2</i><span>Item</span></label>
-            <div class="search-select ico-item" id="lpItemBox">
-                <input type="text" id="lpItemInput" autocomplete="off" placeholder="Choose the customer first" disabled>
-                <button type="button" class="clear-btn" id="lpItemClear" style="display:none">&times;</button>
-                <div class="ss-menu" id="lpItemMenu"></div>
+        <div class="f-sec f-cl" id="lpClsRow">
+            <div class="f-head"><span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg></span><span>Class</span></div>
+            <div class="f-body">
+                <div class="search-select" id="lpClsBox">
+                    <button type="button" class="cls-btn" id="lpClsBtn" disabled><span id="lpClsLbl">All Classes</span><i>&#9662;</i></button>
+                    <div class="ss-menu" id="lpClsMenu">
+                        <div class="ss-head"><span>Classes</span><b id="lpClsN"></b></div>
+                        <div class="ss-q"><input type="text" id="lpClsQ" placeholder="Type to filter the classes..." autocomplete="off"></div>
+                        <div class="ss-list" id="lpClsList"></div>
+                    </div>
+                </div>
             </div>
         </div>
-        <button type="button" class="btn-reset" id="lpReset">Reset</button>
-    </div>
-
-    <div class="kpi-row" id="lpKpis" style="display:none">
-        <div class="kpi k-last"><div class="label">Last net price</div><div class="value" id="lpK1"></div><div class="sub" id="lpK1s"></div></div>
-        <div class="kpi k-low"><div class="label">Lowest net price</div><div class="value" id="lpK2"></div><div class="sub" id="lpK2s"></div></div>
-        <div class="kpi k-high"><div class="label">Highest net price</div><div class="value" id="lpK3"></div><div class="sub" id="lpK3s"></div></div>
-        <div class="kpi k-cnt"><div class="label">Invoices</div><div class="value" id="lpK4"></div><div class="sub" id="lpK4s"></div></div>
+        <div class="f-sec f-it" id="lpItemRow">
+            <div class="f-head"><span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg></span><span>Item</span></div>
+            <div class="f-body">
+                <div class="search-select" id="lpItemBox">
+                    <svg class="ss-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="lpItemInput" autocomplete="off" placeholder="Choose the customer first" disabled>
+                    <button type="button" class="clear-btn" id="lpItemClear" style="display:none">&times;</button>
+                    <div class="ss-menu" id="lpItemMenu"></div>
+                </div>
+            </div>
+        </div>
+        <div class="run-box"><button type="button" class="btn-reset" id="lpReset">Reset</button></div>
     </div>
 
     <div class="panel" id="lpPanel">
@@ -73,7 +85,7 @@
                 <tbody id="lpBody"></tbody>
             </table>
         </div>
-        <div class="lp-more" id="lpMoreBox" style="display:none"><button type="button" class="btn-reset" id="lpMore"></button></div>
+        <div class="lp-more" id="lpMoreBox" style="display:none"><button type="button" class="btn-more" id="lpMore"></button></div>
     </div>
 </div>
 
@@ -82,6 +94,7 @@
 <script src="js/p0_sidebar.compact.js"></script>
 <script src="js/p0_sales.doc.compact.js"></script>
 <script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
 <script src="js/lastprice_lastprice.compact.js"></script>
 <script src="../shim/responsive.js"></script>
 </body></html>

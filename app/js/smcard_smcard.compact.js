@@ -357,7 +357,7 @@ ROWS.rows.push([[mlab(Y, x.m), 0], [x.oo, 6], [x.rc, 6], [x.dnp, 6], [x.ov, 6], 
 });
 tBody.innerHTML = h || '<tr><td colspan="13" class="txt dim">No archived month for this salesman in ' + Y + '.</td></tr>';
 tFoot.innerHTML = '';
-foot.textContent = 'Archived months only, by the current salesman of the customer. Achievement = 1 - closing / (opening + rtn chq + due in month); Recovery = (opening + rtn chq - remaining old) / (opening + rtn chq). Rows in the selected period are shaded.';
+foot.textContent = 'Archived months only. Balances by the current salesman of the customer, collected by the salesman on the receipt. Achievement = 1 - closing / (opening + rtn chq + due in month); Recovery = (opening + rtn chq - remaining old) / (opening + rtn chq). Rows in the selected period are shaded.';
 } else {
 titleEl.textContent = 'Open invoices today';
 cols = [['#', 'txt'], ['CODE', 'txt'], ['CUSTOMER', 'txt'], ['DIVISION', 'txt'], ['OPEN'], ['OVERDUE'], ['> 120 DAYS'], ['RTN CHQ'], ['INVOICES'], ['OLDEST (DAYS)'], ['CREDIT BAL'], ['FROM', 'txt']];

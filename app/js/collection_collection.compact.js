@@ -15,10 +15,12 @@ try { SM = JSON.parse(byId('cp-sm').textContent) || {}; } catch (e) { SM = {}; }
 const mtdEl = byId('cp-mtd'), mcEl = byId('cp-mtdcoll');
 const MTDMAP = {};
 (mtdEl ? JSON.parse(mtdEl.textContent) : []).forEach(r => { r.cv = 0; MTDMAP[r.c] = r; });
+const MC = [];
 (mcEl ? JSON.parse(mcEl.textContent) : []).forEach(x => {
+if (x.k) { MC.push(x); return; }
 const t = MTDMAP[x.c];
-if (t) { t.cv = x.cv; t.rc = x.rc || 0; }
-else MTDMAP[x.c] = { c: x.c, cn: x.cn, d: x.d, s: x.s, sn: x.sn, an: x.an, ot: 0, ov: 0, op: 0, rk: 0, oa: 0, dm: 0, cv: x.cv, rc: x.rc || 0 };
+if (t) { t.cv = x.cv || 0; t.rc = x.rc || 0; }
+else MTDMAP[x.c] = { c: x.c, cn: x.cn, d: x.d, s: x.s, sn: x.sn, an: x.an, ot: 0, ov: 0, op: 0, rk: 0, oa: 0, dm: 0, cv: x.cv || 0, rc: x.rc || 0 };
 });
 const fmt = n => {
 if (Math.abs(n) < 1) return Math.abs(n) >= 0.005 ? n.toFixed(2) : '0';
@@ -53,14 +55,19 @@ const supOf = s => (SM[s] && SM[s][1]) ? SM[s][1] : s;
 const smName = s => nameOfS[s] || (SM[s] && SM[s][0]) || '(No Salesman)';
 const supName = p => supNm[p] || nameOfS[p] || (SM[p] && SM[p][0]) || '(No Supervisor)';
 let YEAR = META.year;
-let byM = {}, months = [], hasLive = false, m0 = '';
+let byM = {}, byC = {}, months = [], hasLive = false, m0 = '';
 let level = 'SUP', sub = '', sortKey = 'ov', sortDir = -1;
 let selCust = '';
 let drillDiv = null, drillArea = null, drillSup = null, drillSupName = '', drillSman = null, drillSmanName = '', drillCust = null, drillCustName = '';
 let stack = [], XV = null;
 function rebuild() {
-byM = {};
-ROWS.forEach(r => { noteName(r); (byM[r.m] || (byM[r.m] = {}))[r.c] = r; });
+byM = {}; byC = {};
+ROWS.forEach(r => {
+noteName(r);
+if (r.k) { (byC[r.m] || (byC[r.m] = [])).push(r); return; }
+(byM[r.m] || (byM[r.m] = {}))[r.c] = r;
+});
+MC.forEach(noteName);
 for (const c in MTDMAP) noteName(MTDMAP[c]);
 const set = {};
 ROWS.forEach(r => { if (+r.m.slice(0,4) === +YEAR) set[r.m] = 1; });
@@ -94,6 +101,15 @@ out.push(e);
 }
 for (const c in cur) { seen[c] = 1; push(c, cur[c], prev ? prev[c] : null); }
 if (prev) for (const c in prev) if (!seen[c] && prev[c].ov > 0.005) push(c, null, prev[c]);
+const at = {};
+out.forEach(e => { at[e.c] = e; });
+((hasLive && m === META.curM) ? MC : (byC[m] || [])).forEach(x => {
+const t = at[x.c];
+if (t && t.s === x.s) { t.cv += x.cv; return; }
+out.push({ c: x.c, cn: x.cn || (t ? t.cn : x.c), d: x.d || (t ? t.d : 'Unassigned'), s: x.s || '0',
+sn: x.sn || '(No Salesman)', an: x.an || '(No Area)', sup: supOf(x.s || '0'),
+ot: 0, ov: 0, op: 0, rk: 0, cv: x.cv, dm: 0, rc: 0, oo: 0, dnp: 0, oc: 0, rec: 0, nw: 0, n: 1 });
+});
 return { list: out, hp: hp };
 }
 function keep(e) {

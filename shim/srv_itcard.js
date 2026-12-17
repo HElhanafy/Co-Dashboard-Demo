@@ -198,7 +198,7 @@
     }
     function card(p) {
         var item = String(p.x02 || '').slice(0, 18);
-        if (!/^[0-9A-Za-z]+$/.test(item) || !H.item[item]) return { error: 'item' };
+        if (!item || !H.item[item]) return { error: 'item' };
         var e = H.icEngine(), L = e.byItem[item] || [], fl = String(p.x07 === undefined || p.x07 === null ? 'LS' : p.x07).slice(0, 5);
         var avg = fl.indexOf('A') >= 0, to =/^\d{4}-\d\d-\d\d/.test(p.x04 || '') ? p.x04.slice(0, 10) : TODAY; if (to > TODAY) to = TODAY;
         var from = /^\d{4}-\d\d-\d\d/.test(p.x03 || '') ? p.x03.slice(0, 10) : defFrom();

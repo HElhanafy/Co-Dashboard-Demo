@@ -26,7 +26,7 @@
         init();
         var a = p.x01, re = /^\d{4}-\d\d-\d\d/;
         var from = re.test(p.x02 || '') ? p.x02.slice(0, 10) : D.meta.start, to = re.test(p.x03 || '') ? p.x03.slice(0, 10) : TODAY;
-        var item = /^[0-9A-Za-z]+$/.test(p.x04 || '') ? p.x04 : null, store = /^\d+$/.test(String(p.x05 || '')) ? +p.x05 : null;
+        var item = p.x04 ? String(p.x04).slice(0, 18) : null, store = /^\d+$/.test(String(p.x05 || '')) ? +p.x05 : null;
         var rule = String(p.x06 || '').toUpperCase().slice(0, 4), min = +p.x07 || 0, cfg = /^\d+$/.test(String(p.x08 || '')) ? +p.x08 : null;
         if (rule !== 'AVG' && rule !== 'XFER') rule = null;
         var T = table().filter(function (r) { return r.d >= from && r.d <= to && (!item || r.it === item) && Math.abs(r.diff) >= min; });

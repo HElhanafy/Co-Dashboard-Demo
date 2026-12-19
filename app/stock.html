@@ -21,111 +21,147 @@
 <script src="../shim/shell.js"></script>
 <script src="../shim/i18n.js"></script>
 <div class="t-Body" id="top"><div class="t-Body-main"><div class="t-Body-content">
+<style>
+.sk-ttl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sk-nf { padding: 18px 18px 16px; container-type: inline-size; z-index: 30; box-shadow: none; }
+.sk-nf .sk-main { margin-inline-end: 166px; }
+.sk-nf .sk-grid { display: grid; gap: 12px 14px; align-items: end; grid-template-columns: 146px minmax(0, 1fr); grid-template-areas: "date dp" "cls cls" "type type" "item item"; }
+.g-date { grid-area: date; } .g-dp { grid-area: dp; } .g-cls { grid-area: cls; } .g-item { grid-area: item; } .g-type { grid-area: type; }
+@container (min-width: 820px) { .sk-nf .sk-grid { grid-template-columns: 146px 230px minmax(0, 1fr); grid-template-areas: "date dp cls" "type type type" "item item item"; } }
+@container (min-width: 1160px) { .sk-nf .sk-grid { grid-template-columns: 146px 230px 170px minmax(0, 1fr); grid-template-areas: "date dp cls cls" "type type type item"; } }
+@container (min-width: 1390px) { .sk-nf .sk-grid { grid-template-columns: 146px 230px minmax(0, 1fr) minmax(560px, 2fr); grid-template-areas: "date dp cls type" "item item item item"; } }
+.sk-nf .sk-box { position: absolute; top: 18px; inset-inline-end: 18px; width: 146px; box-sizing: border-box; padding: 10px; display: grid; gap: 7px; background: var(--box-bg); border: 1px solid var(--box-line); border-radius: var(--r-chip); }
+.sk-nf .sk-box label { font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
+.sk-nf .sk-box #viewSeg { display: grid; gap: 7px; }
+.sk-nf .sk-box button { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--box-line); border-radius: var(--box-r); background: var(--panel); color: var(--navy); font: 600 var(--fs-body) var(--font-body); cursor: pointer; transition: background .15s, border-color .15s; }
+.sk-nf .sk-box button:hover { border-color: var(--navy); }
+.sk-nf .sk-box button.on { background: var(--navy); border-color: var(--navy); color: var(--panel); }
+.sk-nf .sk-box .sk-reset { border-color: var(--pink); color: var(--pink); }
+.sk-nf .sk-box .sk-reset:hover { background: var(--pink); color: var(--panel); }
+@container (max-width: 560px) { .sk-nf .sk-main { margin-inline-end: 0; } .sk-nf .sk-box { position: static; width: auto; margin-top: 14px; } }
+.sk-nf .filter-group label { letter-spacing: 0; text-transform: none; font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
+.sk-nf .g-date input, .sk-nf .cls-btn, .sk-nf .search-select { width: 100%; height: 38px; box-sizing: border-box; background-color: var(--box-bg); border: 1px solid var(--box-line); border-radius: var(--box-r); color: var(--text); font: 500 var(--fs-body) var(--font-body); padding-block: 0; padding-inline: 10px; outline: none; }
+.sk-nf .g-date input:hover, .sk-nf .cls-btn:hover, .sk-nf .search-select:hover, .sk-nf .g-date input:focus, .sk-nf .search-select:focus-within { border-color: var(--navy); box-shadow: none; background-color: var(--box-bg); }
+.sk-nf .search-select { display: flex; align-items: center; padding-inline: 36px 6px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2330378b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 12px center; }
+html[dir=rtl] .sk-nf .search-select { background-position: right 12px center; }
+.sk-nf .search-select input { flex: 1 1 auto; width: auto; min-width: 0; height: 100%; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; outline: none; font: inherit; }
+.sk-nf .clear-btn { position: static; transform: none; flex: none; }
+.sk-nf #itemMenu { left: auto; right: auto; inset-inline-end: 0; width: max-content; min-width: 100%; max-width: 94cqw; box-sizing: border-box; }
+.sk-nf #itemMenu .ss-n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sk-nf .cls-btn { text-align: start; }
+.sk-nf #fClassMenu { inset-inline-start: 0; inset-inline-end: auto; }
+.sk-nf .ss-option { white-space: nowrap; }
+.sk-nf #itemMenu .ss-code { min-width: 120px; }
+.sk-nf #itemMenu .ss-option { direction: ltr; text-align: left; }
+.sk-nf #itemMenu .ss-option small { margin-left: auto; color: var(--muted); font-size: var(--fs-hint); }
+.sk-nf .sk-wh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.sk-nf .sk-l2 { align-self: start; line-height: 32px; }
+.sk-nf .sk-lbl { padding: 0; flex: none; letter-spacing: 0; text-transform: none; font-size: var(--fs-label); font-weight: 600; color: var(--muted); cursor: default; }
+.sk-br { display: flex; flex-wrap: wrap; gap: 8px; min-height: 38px; align-items: center; }
+.sk-br button { flex: 0 0 var(--bw, 116px); width: var(--bw, 116px); max-width: 100%; height: 38px; box-sizing: border-box; padding-inline: 10px 6px; display: flex; align-items: center; justify-content: space-between; gap: 4px; border: 1px solid var(--box-line); border-radius: var(--r-chip); background: var(--panel); color: var(--text); font-family: var(--font-body); cursor: pointer; transition: background .15s, border-color .15s; }
+.sk-br button:hover { border-color: var(--navy); background: var(--navy-a06); }
+.sk-br b { font-size: var(--fs-body); font-weight: 600; white-space: nowrap; }
+.sk-br em { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border-radius: var(--box-r); background: var(--box-bg); color: var(--navy); font-style: normal; font-weight: 700; font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
+.sk-br button.on { background: var(--pink); border-color: var(--pink); }
+.sk-br .on b { color: var(--panel); } .sk-br .on em { background: var(--panel); color: var(--pink); }
+.sk-br button:disabled { background: var(--panel2); border-color: var(--border); cursor: default; } .sk-br button:disabled b { color: var(--muted); opacity: .7; }
+.sk-nf .sk-chips { display: grid; grid-template-columns: repeat(auto-fill, min(100%, var(--cw, 116px))); gap: 8px; min-height: 32px; align-items: center; }
+.sk-nf .sk-chips .sk-hint { grid-column: 1 / -1; }
+.sk-nf .sk-chips button { height: 32px; padding: 0 14px; border: 1px solid var(--box-line); border-radius: var(--r-chip); background: var(--panel); color: var(--text); white-space: nowrap; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+.sk-nf .sk-chips button:hover { border-color: var(--navy); }
+.sk-nf .sk-chips button.on { background: var(--navy); border-color: var(--navy); color: var(--panel); }
+.sk-hint { font-size: var(--fs-label); color: var(--muted); }
+#printTablePanel .table-header-row { align-items: center; }
+#printTablePanel .btn-view, #printTablePanel .btn-back { height: 36px; }
+.panel h3 { margin: 0; font-size: var(--fs-panel); font-weight: 600; }
+@media screen {
+.wrap .sk-t { table-layout: fixed; min-width: calc(560px + var(--nb, 5) * 92px); border-collapse: separate; border-spacing: 0; border: 0; }
+.sk-t .k-code { width: 128px; } .sk-t .k-unit { width: 72px; } .sk-t .k-br { width: 104px; } .sk-t .k-tot { width: 108px; } .sk-t .k-lot { width: 160px; } .sk-t .k-exp { width: 112px; }
+.wrap .sk-t th { padding: 12px 10px; border: 0 solid var(--box-line) !important; border-width: 1px 0 !important; background: var(--box-bg); box-shadow: none !important; font-size: var(--fs-label); letter-spacing: 0; text-transform: none; text-align: start; cursor: default; white-space: normal; line-height: 1.25; }
+.wrap .sk-t td { padding: 8px 10px; border: 0 solid var(--border) !important; border-bottom-width: 1px !important; font-size: var(--fs-num); }
+.wrap .sk-t tbody tr { background: var(--panel); }
+.wrap .sk-t tbody tr.child-row:hover td { background: var(--navy-a06); }
+.wrap .sk-t th.num, .wrap .sk-t td.num, .wrap .sk-t .c-unit { text-align: center !important; }
+.wrap .sk-t td.c-code { font-variant-numeric: tabular-nums; color: var(--muted) !important; padding-inline-start: 16px; white-space: nowrap; }
+.wrap .sk-t td.c-name { font-weight: 500; overflow-wrap: anywhere; }
+.wrap .sk-t .c-unit { color: var(--muted) !important; font-size: var(--fs-hint); }
+.wrap .sk-t .c-lot, .wrap .sk-t .c-exp { text-align: center !important; } .wrap .sk-t .c-lot bdi { overflow-wrap: anywhere; }
+.wrap .sk-t td.c-exp.expd { color: var(--bad) !important; font-weight: 700; }
+.wrap .sk-t td.c-lot { font-family: inherit; font-size: var(--fs-num); font-variant-numeric: tabular-nums; white-space: normal; }
+.wrap .sk-t tbody tr.lot-on td.c-code, .wrap .sk-t tbody tr.lot-on td.c-name, .wrap .sk-t tbody tr.lot-on td.c-unit, .wrap .sk-t tbody tr.lot-on td.c-tot { border-bottom-color: transparent !important; }
+.wrap .sk-t td.z { color: var(--navy-dim) !important; }
+.wrap .sk-t td.c-tot { background: var(--navy-a06); font-weight: 700; font-size: var(--fs-body); color: var(--navy) !important; }
+.sk-t { --sa: 1px; --sb: 0px; --ra: var(--r-chip); --rb: 0px; } html[dir=rtl] .sk-t { --sa: 0px; --sb: 1px; --ra: 0px; --rb: var(--r-chip); }
+.wrap .sk-t tbody tr.gap, .wrap .sk-t tbody tr.gap td { height: 10px; padding: 0; background: transparent; border-width: 0 !important; line-height: 0; }
+.wrap .sk-t tbody tr.grp-row { background: transparent; }
+html body #printTablePanel .sk-t tbody tr.grp-row td { background: var(--box-bg) !important; color: var(--navy) !important; font-weight: 700; padding: 11px 14px; border-width: 1px !important; border-radius: var(--r-chip); }
+html body #printTablePanel .sk-t tbody tr.grp-row.open td { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.wrap .sk-t tbody tr.child-row { background: transparent; }
+.wrap .sk-t tbody tr.child-row td:first-child { border-left-width: var(--sa) !important; border-right-width: var(--sb) !important; }
+.wrap .sk-t tbody tr.child-row td:last-child { border-left-width: var(--sb) !important; border-right-width: var(--sa) !important; }
+.wrap .sk-t tbody tr.last td:first-child { border-radius: 0 0 var(--rb) var(--ra); }
+.wrap .sk-t tbody tr.last td:last-child { border-radius: 0 0 var(--ra) var(--rb); }
+.wrap .sk-t thead { background: var(--panel); }
+.wrap .sk-t th:first-child { border-left-width: var(--sa) !important; border-right-width: var(--sb) !important; border-radius: var(--ra) var(--rb) var(--rb) var(--ra); }
+.wrap .sk-t th:last-child { border-left-width: var(--sb) !important; border-right-width: var(--sa) !important; border-radius: var(--rb) var(--ra) var(--ra) var(--rb); }
+html body #printTablePanel .sk-t tbody tr.grp-row:hover td { background: var(--navy-dim) !important; background: color-mix(in srgb, var(--navy) 14%, var(--panel)) !important; }
+html[dir=rtl] .sk-t tr.grp-row:not(.open) .tw { transform: rotate(180deg); }
+.sk-t bdi { display: block; } html[dir=rtl] .sk-t .c-name bdi { text-align: right; }
+}
+.sk-t .qb { color: var(--purple); font-size: inherit; }
+@media screen { #printTablePanel.sk-scroll .table-scroll { overflow-x: auto; } }
+@media screen { .wrap .sk-narrow .sk-t { min-width: calc(460px + var(--nb, 5) * 64px); } .sk-narrow .sk-t .k-code { width: 102px; } .sk-narrow .sk-t .k-unit { width: 46px; } .sk-narrow .sk-t .k-br { width: 64px; } .sk-narrow .sk-t .k-tot { width: 68px; } .sk-narrow .sk-t .k-lot { width: 112px; } .sk-narrow .sk-t .k-exp { width: 84px; } .wrap .sk-narrow .sk-t th, .wrap .sk-narrow .sk-t td { padding-inline: 4px; } .wrap .sk-narrow .sk-t td.c-code, .wrap .sk-narrow .sk-t th.c-code { padding-inline-start: 10px; } }
+@media screen { html body .t-Body, html body .t-Body-main, html body .t-Body-content, html body .t-Body-contentInner, html body .container { overflow: clip !important; } body.jm-has-hdr { --sk-top: var(--jm-hdr-h, 56px); } .wrap #printTablePanel:not(.sk-scroll) .sk-t thead { position: sticky; top: var(--sk-top, 0px); z-index: 10; } .wrap .sk-t thead th { position: static; } }
+@media print { body.jm-gp #jmPrintHead .sk-ph { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; margin-top: 2px; font-size: 10px; color: var(--text); } #jmPrintHead .sk-ph-c { text-align: center; } body.jm-gp #jmPrintHead .sk-ph-c .ph-title { margin: 0 0 1px; } #jmPrintHead .sk-ph-s { font-size: 11.5px; color: var(--navy); text-align: start; } #jmPrintHead .sk-ph-e { text-align: end; } }
+@media print {
+html body #printTablePanel table.sk-t { direction: ltr; width: 100%; table-layout: fixed; border-collapse: collapse; border-spacing: 0; }
+html body #printTablePanel .sk-t col { width: auto; } html body #printTablePanel .sk-t .k-code { width: 31mm; } html body #printTablePanel .sk-t .k-unit { width: 14mm; } html body #printTablePanel .sk-t .k-lot { width: 31mm; } html body #printTablePanel .sk-t .k-exp { width: 23mm; } html body #printTablePanel .sk-t .k-br { width: 21mm; } html body #printTablePanel .sk-t .k-tot { width: 24mm; }
+html body #printTablePanel .sk-t thead th, html body #printTablePanel .sk-t tbody td { border: .25mm solid var(--navy-dim) !important; padding: .55mm 1.2mm !important; vertical-align: middle; text-align: center !important; font-variant-numeric: tabular-nums; white-space: normal !important; }
+html body #printTablePanel .sk-t thead th { background: var(--box-bg) !important; color: var(--print-text) !important; font-weight: 700 !important; line-height: 1.15; }
+html body .wrap > #jmPrintHead#jmPrintHead { display: none !important; }
+html body #printTablePanel .sk-t thead tr.print-title-row { display: table-row !important; }
+html body #printTablePanel .sk-t thead tr.print-title-row th { border: 0 !important; border-top-style: hidden !important; border-left-style: hidden !important; border-right-style: hidden !important; background: var(--panel) !important; padding: 0 2px 2mm !important; text-align: start !important; font-weight: 400 !important; font-size: 10px !important; }
+.sk-pt { border-bottom: 1.5px solid var(--navy); padding: 0 0 5px; color: var(--print-text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sk-pt .ph-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 9px; color: var(--print-muted); }
+.sk-pt .ph-co { font-size: 10px; font-weight: 700; color: var(--navy); }
+.sk-pt .sk-ph { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; margin-top: 2px; font-size: 10px; }
+.sk-pt .sk-ph-c { text-align: center; } .sk-pt .ph-title { font-size: 15px; font-weight: 700; margin: 3px 0 1px; }
+.sk-pt .sk-ph-s { font-size: 11.5px; font-weight: 700; color: var(--navy); text-align: start; } .sk-pt .sk-ph-e { text-align: end; } .sk-pt .pf-sep { color: var(--print-muted); margin: 0 6px; }
+html body #printTablePanel .sk-t tbody td { background: var(--panel) !important; }
+html body #printTablePanel .sk-t td.c-code { text-align: left !important; font-weight: 600 !important; color: var(--print-text) !important; white-space: nowrap !important; }
+html body #printTablePanel .sk-t td.c-name { text-align: left !important; line-height: 1.18; overflow-wrap: anywhere; min-width: 0; } html body #printTablePanel .sk-t td.c-name bdi { display: block; text-align: left; }
+html body #printTablePanel .sk-t td.c-lot { overflow-wrap: anywhere; } html body #printTablePanel .sk-t td.c-exp { white-space: nowrap !important; }
+html body #printTablePanel .sk-t td.c-tot { font-weight: 700 !important; }
+html body #printTablePanel .sk-t tbody tr.gap { display: table-row !important; } html body #printTablePanel .sk-t tbody tr.gap:first-child { display: none !important; }
+html body #printTablePanel .sk-t tbody tr.gap td { height: 1.6mm; padding: 0 !important; line-height: 0; font-size: 0 !important; background: var(--panel) !important; border-left-style: hidden !important; border-right-style: hidden !important; }
+html body #printTablePanel .sk-t tbody tr.grp-row td { text-align: left !important; font-weight: 700 !important; color: var(--navy) !important; background: var(--total-row-bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html body #printTablePanel .sk-t tbody tr.lot-more td:first-child { color: inherit !important; }
+html body #printTablePanel table.sk-t thead th { font-size: 10px !important; } html body #printTablePanel table.sk-t tbody td { font-size: 10.5px !important; } html body #printTablePanel table.sk-t tbody td.c-name { font-size: 10px !important; }
+html body #printTablePanel table.sk-t tbody td .qb, html body #printTablePanel table.sk-t tbody td.c-unit { font-size: inherit !important; } html body #printTablePanel table.sk-t tbody tr.grp-row td { font-size: 11px !important; }
+html body #printTablePanel .sk-t tbody tr.lot-more td.c-code, html body #printTablePanel .sk-t tbody tr.lot-more td.c-name, html body #printTablePanel .sk-t tbody tr.lot-more td.c-unit, html body #printTablePanel .sk-t tbody tr.lot-more td.c-tot { background: var(--panel2) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
 <div class="wrap">
-    <!-- Header -->
-    <div class="dash-header">
-        <div class="brand">
-            <div class="mark">S</div>
-            <div>
-                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-                    <h1>Stock Balances</h1>
-                    <div class="period-badge" id="periodBadge">Loading...</div>
-                </div>
-                <div class="subtitle">Quantity on hand by item and branch, in the item default unit, up to and including the selected date</div>
-            </div>
-        </div>
-        <div class="header-actions">
-            <div class="actions-row">
-                <!-- Refresh button: injected by the unified SIDEBAR JS (DASH_REFRESH_JOBS row STOCK) - 08/09/2026 -->
-                <!-- Export (Excel . PDF): the shared control window.jmExport drawn by STOCK.JS (page 0 regions, SHARED_UI = Y); without it the two old buttons are drawn - 20/10/2026 -->
-                <span id="exportBox"></span>
-            </div>
-            <div class="asof-line" id="asOfLine"></div>
-        </div>
-    </div>
-
-    <!-- Filters: one card, three tiers (user decision 09/09/2026):
-         tier 1 = date / type / class / item search / reset on one line,
-         tiers 2-3 = chip rows, label column left + chips right -->
-    <div class="sk-filters">
-        <!-- 20/10/2026 layout (user decision): the card spans the table width; the main block holds row 1 = date . class . warehouse type as pills
-             (the hidden select keeps the value), row 2 = the item search, then the branch and warehouse chip rows; a fixed side box beside it holds the view switch and Reset -->
-        <div class="sk-top">
-            <div class="sk-main">
-                <div class="sk-bar">
-                    <div class="filter-group sk-date">
-                        <label>Till Date (inclusive)</label>
-                        <div class="sk-step">
-                            <input type="date" id="fDate">
-                        </div>
-                    </div>
-                    <div class="filter-group sk-class">
-                        <label>Item Class</label>
-                        <!-- class picker as STVAL / POARR (20/10/2026): the hidden select keeps the value, the menu under the button opens downwards and filters as you type -->
-                        <div class="cls-pick" id="clsPick">
-                            <button type="button" class="cls-btn" id="fClassBtn" title="Choose a class"><span id="fClassLbl">All Classes</span><i>&#9662;</i></button>
-                            <select id="fClass" class="cls-sel"><option value="">All Classes</option></select>
-                            <div class="ss-menu" id="fClassMenu"><input type="text" id="fClassQ" placeholder="Type to filter the classes..." autocomplete="off"><div id="fClassList"></div></div>
-                        </div>
-                    </div>
-                    <div class="filter-group">
-                        <label>Warehouse Type</label>
-                        <select id="fType" style="display:none"></select>
-                        <div class="tp" id="typeChips"></div>
-                    </div>
-                </div>
-                <div class="sk-row2">
-                    <div class="filter-group sk-grow">
-                        <label>Item</label>
-                        <div class="search-select">
-                            <input type="text" id="fItem" placeholder="Type a code or part of the name - pick from the list or keep typing to filter..." autocomplete="off">
-                            <button type="button" class="clear-btn" id="fItemClr" style="display:none">&times;</button>
-                            <div class="ss-menu" id="itemMenu" style="display:none"></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="sk-line">
-                    <span class="sk-lbl" title="Click to compare branches; one branch alone opens its warehouses">Branches</span>
-                    <div class="sk-chips" id="branchChips"></div>
-                </div>
-                <div class="sk-line sk-sub" id="storeGroup" style="display:none">
-                    <span class="sk-lbl" title="Lit = a column in the table; TOTAL = the whole branch">Warehouses</span>
-                    <div class="sk-chips" id="storeChips"></div>
-                </div>
-            </div>
-            <!-- view switch: Items = balance by branch columns; Lots = lot balances of one scope (Company > branch > warehouse) -->
-            <div class="sk-side">
-                <label>View</label>
-                <!-- three equal stacked buttons (user 20/10/2026): Items, Lots, Reset -->
-                <div class="ic-seg ic-stack" id="viewSeg">
-                    <button type="button" class="on" data-v="items" title="Item balances, branches and warehouses as columns">Items</button>
-                    <button type="button" data-v="lots" title="Lot balances of every item in one scope: company, a branch or one warehouse">Lots</button>
-                </div>
-                <button type="button" class="sk-reset" id="resetBtn" title="Clear all filters">&#8635; Reset</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Table -->
-    <div class="panel" id="printTablePanel" style="margin-bottom:16px">
-        <div class="table-header-row">
-            <div>
-                <h3><span class="dot"></span> <span id="tableTitleText">Stock by Branch</span></h3>
-            </div>
-            <div class="table-tools">
-                <button type="button" class="btn-back" id="backBtn" style="display:none">&#8592; Back</button>
-                <button type="button" class="btn-view" id="toggleAllBtn" title="Collapse or expand all class groups">Collapse all</button>
-            </div>
-        </div>
-        <div class="print-filters" id="printFilters"></div>
-        <div class="table-scroll">
-            <table>
-                <thead id="tableHead"></thead>
-                <tbody id="tableBody"></tbody>
-            </table>
-        </div>
-        <div class="panel-note" id="tableNote"></div>
-    </div>
+<div class="dash-header"><div class="brand"><div class="mark">S</div><div class="sk-ttl"><h1>Stock Balances</h1><div class="period-badge" id="periodBadge">Loading...</div></div></div><div class="header-actions"><div class="actions-row"></div><div class="asof-line" id="asOfLine"></div></div></div>
+<div class="sk-filters sk-nf">
+<div class="sk-main">
+<div class="sk-grid">
+<div class="filter-group g-date"><label for="fDate">Till Date (inclusive)</label><input type="date" id="fDate"></div>
+<div class="filter-group g-dp"><label>Class group</label><div class="level-tabs" id="dpTabs"><button type="button" class="active" data-d="">All</button><button type="button" data-d="M">Medical</button><button type="button" data-d="C">Commercial</button></div></div>
+<div class="filter-group g-cls"><label>Item Class</label><div class="cls-pick" id="clsPick"><button type="button" class="cls-btn" id="fClassBtn"><span id="fClassLbl">All Classes</span><i>&#9662;</i></button><select id="fClass" class="cls-sel"><option value="">All Classes</option></select><div class="ss-menu" id="fClassMenu"><input type="text" id="fClassQ" placeholder="Type to filter the classes..." autocomplete="off"><div id="fClassList"></div></div></div></div>
+<div class="filter-group g-type"><label>Warehouse Type</label><select id="fType" style="display:none !important"></select><div class="level-tabs" id="typeChips"></div></div>
+<div class="filter-group g-item"><label for="fItem">Item</label><div class="search-select"><input type="text" id="fItem" placeholder="Item code or part of its name" autocomplete="off"><button type="button" class="clear-btn" id="fItemClr" style="display:none">&times;</button><div class="ss-menu" id="itemMenu" style="display:none"></div></div></div>
+</div>
+<div class="sk-wh"><span class="sk-lbl">Branches</span><div class="sk-br" id="branchChips"></div><span class="sk-lbl sk-l2">Warehouses</span><div class="sk-chips" id="storeChips"></div></div>
+</div>
+<div class="sk-box"><label>View</label><div id="viewSeg"><button type="button" class="on" data-v="items">Items</button><button type="button" data-v="lots">Lots</button></div><button type="button" class="sk-reset" id="resetBtn">&#8635; Reset</button></div>
+</div>
+<div class="panel" id="printTablePanel">
+<div class="table-header-row"><h3><span class="dot"></span> <span id="tableTitleText">Stock by Branch</span></h3><div class="table-tools"><button type="button" class="btn-back" id="backBtn" style="display:none">&#8592; Back</button><button type="button" class="btn-view" id="toggleAllBtn">Collapse all</button><span id="exportBox"></span></div></div>
+<div class="print-filters" id="printFilters"></div>
+<div class="table-scroll"><table class="sk-t" id="skTable"><colgroup id="skCols"></colgroup><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+<div class="panel-note" id="tableNote"></div>
+</div>
 </div>
 
 </div></div></div>
@@ -134,6 +170,9 @@
 <script src="js/p0_sidebar.compact.js"></script>
 <script src="js/p0_sales.doc.compact.js"></script>
 <script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
+<script src="js/p0_jm.cards.compact.js"></script>
+<script src="js/p0_jm.ask.compact.js"></script>
 <script src="js/stock_stock.compact.js"></script>
 <script src="../shim/responsive.js"></script>
 </body></html>

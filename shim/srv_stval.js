@@ -31,6 +31,7 @@
         return rows;
     }
 
+    H.sk.balRows = balRows;   // the same value split serves the cost view of STCOUNT (20/12/2026)
     S.STVAL_AJAX = function (p) {
         var d = H.sk.date(p.x02);
         if (p.x01 === 'bal') {

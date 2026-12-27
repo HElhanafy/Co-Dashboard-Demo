@@ -62,7 +62,7 @@ x += '</row>';
 var last = colRef(nc - 1) + r;
 var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-'<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+'<sheetViews><sheetView' + (window.JM_LANG === 'AR' ? ' rightToLeft="1"' : '') + ' workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
 '<sheetFormatPr defaultRowHeight="15"/>' + widths + '<sheetData>' + x + '</sheetData>' +
 '<autoFilter ref="A2:' + last + '"/></worksheet>';
 var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -158,11 +158,15 @@ function price(v) { var s; if (v === null || v === undefined) { return money(v);
 function p4(v) { var s; if (v === null || v === undefined) { return money(v); } s = fm(+v, 4); return s.replace(/(\.\d\d[1-9]?)0+$/, '$1'); }
 function mo(v) { return v === null || v === undefined ? money(v) : fm(+v, 2); }
 var USD = 3.75;
+function m2s(v) { return O.mark ? O.mark(rate() === 1 ? 'SAR' : 'USD', fm(+v / rate(), 2)) + '<small class="usd">' + O.mark(oName(), fm(rate() === 1 ? +v / USD : +v, 2)) + '</small>' : fm(+v / rate(), 2); }
 function sar(v, h) { return +h[12] === 1 ? +v : +v * (+h[13] || 1); }
 function usd(v, h) { return v === null || v === undefined ? null : sar(v, h) / USD; }
 function other(v, h) { return v === null || v === undefined ? null : (rate() === 1 ? usd(v, h) : sar(v, h)); }
 function oName() { return rate() === 1 ? 'USD' : 'SAR'; }
-function m2(v, h) { return (rate() === 1 ? money(v) : (v === null || v === undefined ? money(v) : fm(sar(v, h) / rate(), 2))) + (v === null || v === undefined ? '' : '<small class="usd">' + fm(other(v, h), 2) + ' ' + oName() + '</small>'); }
+function m2(v, h) {
+var nil = v === null || v === undefined, a = rate() === 1 ? money(v) : (nil ? money(v) : fm(sar(v, h) / rate(), 2)), c = rate() === 1 ? (+h[12] === 1 ? 'SAR' : '') : 'USD', b = nil ? '' : fm(other(v, h), 2);
+return (O.mark && !nil && c ? O.mark(c, a) : a) + (nil ? '' : '<small class="usd">' + (O.mark ? O.mark(oName(), b) : b + ' ' + oName()) + '</small>');
+}
 function today() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() < 9 ? '0' : '') + (t.getMonth() + 1) + '-' + (t.getDate() < 10 ? '0' : '') + t.getDate(); }
 var TODAY = today();
 function stat(att, arr) {
@@ -294,15 +298,16 @@ else {
 out += '<div class="table-scroll"><table class="po-exp"><thead><tr><th>#</th><th>Supplier</th><th>Doc no.</th><th>Date</th><th>Description</th><th class="num">Total</th></tr></thead><tbody>';
 for (i = 0; i < E.length; i++) {
 r = E[i]; if (r[0] !== 'V') { continue; }
-out += '<tr><td class="c-code">' + r[1] + '</td><td>' + H.esc(r[2]) + '</td><td class="c-code">' + H.esc(r[3]) + '</td><td class="c-code">' + H.dmy(r[4]) + '</td><td>' + H.esc(r[12]) + '</td><td class="num tot">' + fm(+r[11] / rate(), 2) + '</td></tr>';
+out += '<tr><td class="c-code">' + r[1] + '</td><td>' + H.esc(r[2]) + '</td><td class="c-code">' + H.esc(r[3]) + '</td><td class="c-code">' + H.dmy(r[4]) + '</td><td>' + H.esc(r[12]) + '</td><td class="num tot">' + m2s(r[11]) + '</td></tr>';
 }
-out += '</tbody><tfoot><tr class="tot"><td colspan="5">Total paid</td><td class="num">' + fm(paidT / rate(), 2) + '</td></tr></tfoot></table></div>';
+out += '</tbody><tfoot><tr class="tot"><td colspan="5">Total paid</td><td class="num">' + m2s(paidT) + '</td></tr></tfoot></table></div>';
 }
 }
 out += '<div class="oh-foot">Open lines only - a line already received leaves the order.' + (cost ? ' Values in ' + H.esc(cur) + ', as entered on the order.' : '') + (d.asof ? ' Data as of ' + H.esc(d.asof) + '.' : '') + '</div>';
 $('poPanel').innerHTML = out;
 }
 function openPO(t, s) {
+if (window.jmPo) { window.jmPo.open({ tt: t, sr: s, root: window.jmT ? window.jmT(root()) : root(), onFail: O.onFail ? function (m) { O.onFail(t, s, m || ''); } : null }); return; }
 if (busy) { return; }
 busy = true;
 $('poPanel').innerHTML = '<div class="dr-none">Loading the order...</div>';

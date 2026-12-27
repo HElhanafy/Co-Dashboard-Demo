@@ -1,4 +1,5 @@
 window.addEventListener("DOMContentLoaded",function(){
+/* ITCARD page (Execute when Page Loads): item, period, lot list, Run, the card and its document level */
 function initItemCard() {
 var el = document.getElementById('ic-meta');
 if (!el || !document.getElementById('tableBody')) {
@@ -49,7 +50,7 @@ var fItem = document.getElementById('fItem'), fItemClr = document.getElementById
 itemMenu = document.getElementById('itemMenu'),
 fUnit = document.getElementById('fUnit'), fFrom = document.getElementById('fFrom'), fTo = document.getElementById('fTo'),
 cardSeg = document.getElementById('cardSeg'), runBtn = document.getElementById('runBtn'),
-lotLine = document.getElementById('lotLine'), lotChips = document.getElementById('lotChips'),
+lotBox = document.getElementById('lotBox'),
 storeLine = document.getElementById('storeLine'), storeChips = document.getElementById('storeChips'),
 kindChips = document.getElementById('kindChips'),
 cardHead = document.getElementById('cardHead'), cardL1 = document.getElementById('cardL1'), cardL2 = document.getElementById('cardL2'),
@@ -62,7 +63,7 @@ function paintUnits() {
 if (!unitChips) return;
 if (fUnit.disabled || !fUnit.options.length) { unitChips.innerHTML = '<span class="tp-none">Select an item</span>'; return; }
 unitChips.innerHTML = Array.prototype.map.call(fUnit.options, function (o, i) {
-return '<button type="button"' + (i === fUnit.selectedIndex ? ' class="on"' : '') + ' data-i="' + i + '">' + esc(o.textContent) + '</button>';
+return '<button type="button" tabindex="-1"' + (i === fUnit.selectedIndex ? ' class="on"' : '') + ' data-i="' + i + '">' + esc(o.textContent) + '</button>';
 }).join('');
 }
 if (unitChips) unitChips.addEventListener('click', function (e) {
@@ -73,15 +74,19 @@ fUnit.dispatchEvent(new Event('change'));
 });
 fFrom.min = META.minD; fFrom.max = META.today; fFrom.value = from;
 fTo.min = META.minD; fTo.max = META.today; fTo.value = to;
-var AVG = false;
+var AVG = false, held = null, lt = 0;
 Array.prototype.forEach.call(cardSeg.querySelectorAll('button'), function (b) {
 if (b.getAttribute('data-v') === 'avg') { b.disabled = !ADM; if (!ADM) b.title = 'Average cost card: cost viewers only'; }
 b.addEventListener('click', function () {
 var v = b.getAttribute('data-v') === 'avg';
 if (b.disabled || v === AVG) return;
 AVG = v;
+if (v) { held = cfg; cfg = null; }
+else { LOTS.forEach(function (l) { if (l[0] === held || LOTS.length === 1) cfg = l[0]; }); }
 Array.prototype.forEach.call(cardSeg.querySelectorAll('button'), function (o) { o.className = o === b ? 'on' : ''; });
-if (item && DATA) runCard(null); else if (item) note.textContent = 'Press Run to build the card';
+if (item && DATA && !AVG && !cfg) clearCard();
+lotState();
+if (item && DATA) runCard(null);
 });
 });
 var qry = '', shown = '';
@@ -116,6 +121,7 @@ function pickItem(it) {
 shown = it.c + SEP + it.n; fItem.value = shown; qry = it.c;
 itemMenu.style.display = 'none'; fItemClr.style.display = '';
 setItem(it);
+fFrom.focus();
 }
 fItem.addEventListener('keydown', function (e) {
 var open = itemMenu.style.display === 'block', opts = open ? itemMenu.querySelectorAll('.ss-option') : [], cur = -1, i, k = e.key;
@@ -128,7 +134,7 @@ if (opts[cur].scrollIntoView) opts[cur].scrollIntoView({ block: 'nearest' });
 } else if (k === 'Enter') {
 e.preventDefault();
 if (open && opts.length) pickItem(ITM[opts[cur === -1 ? 0 : cur].getAttribute('data-c')]);
-else if (item && !runBtn.disabled && !busy) runBtn.click();
+else if (item) fFrom.focus();
 } else if (k === 'Escape' && open) { itemMenu.style.display = 'none'; }
 });
 fItemClr.addEventListener('click', function () { fItem.value = ''; qry = ''; shown = ''; fItemClr.style.display = 'none'; itemMenu.style.display = 'none'; setItem(null); fItem.focus(); });
@@ -137,13 +143,44 @@ if (!itemMenu.contains(e.target) && e.target !== fItem) itemMenu.style.display =
 });
 window.addEventListener('resize', function () { if (itemMenu.style.display === 'block') itemSearch(); });
 window.addEventListener('scroll', function () { if (itemMenu.style.display === 'block') itemSearch(); }, true);
-function setItem(it) {
-item = it; cfg = null; store = null; DATA = null; LOTS = []; STORES = []; PRICES = []; PP = null; KF = [];
-fUnit.innerHTML = '';
-lotLine.style.display = 'none'; storeLine.style.display = 'none'; kindChips.style.display = 'none'; cardHead.style.display = 'none';
+function nx(a, f) { a.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); f(); } }); }
+nx(fFrom, function () { fTo.focus(); });
+nx(fTo, function () { if (AVG || !window.icLots) runBtn.focus(); else window.icLots.focus(); });
+function clearCard() {
+store = null; DATA = null; STORES = []; PP = null; KF = [];
+storeLine.style.display = 'none'; kindChips.style.display = 'none'; cardHead.style.display = 'none';
 tHead.innerHTML = ''; tBody.innerHTML = ''; tFoot.innerHTML = ''; titleEl.textContent = 'Movements'; pfEl.innerHTML = '';
 canExp(false);
-if (!it) { fUnit.disabled = true; paintUnits(); runBtn.disabled = true; note.textContent = 'Select an item, then Run'; badge.textContent = 'Select an item'; return; }
+}
+function lotState() {
+var ok = !!item && (AVG || !!cfg);
+runBtn.disabled = !ok; runBtn.style.visibility = ok ? '' : 'hidden';
+if (window.icLots) window.icLots.set(LOTS, cfg, F, AVG || !item);
+if (item && !DATA && !busy) note.textContent = ok ? 'Press Run to build the card' : LOTS.length ? 'Select a lot, then Run' : 'No lot with a balance or a movement in the period';
+}
+function loadLots(done) {
+clearTimeout(lt);
+if (!item) return;
+if (busy) { lt = setTimeout(function () { loadLots(done); }, 250); return; }
+from = fFrom.value || META.defFrom; to = fTo.value || META.today;
+if (from > to) { from = to; fFrom.value = from; }
+load('LO', null, null, function (d) {
+var keep = cfg;
+LOTS = d.lots || []; PRICES = d.prices || []; cfg = null;
+LOTS.forEach(function (l) { if (l[0] === keep) cfg = keep; });
+if (!cfg && !AVG && (LOTS.length === 1 || (!window.icLots && LOTS.length))) cfg = LOTS[0][0];
+lotState();
+if (done) done();
+});
+}
+function dateCh() { if (item) { closeDoc(); clearCard(); clearTimeout(lt); lt = setTimeout(function () { loadLots(); }, 350); } }
+fFrom.addEventListener('change', dateCh); fTo.addEventListener('change', dateCh);
+if (window.icLots && lotBox) window.icLots.init({ box: lotBox, pick: pickLot, next: runBtn });
+function setItem(it, hold) {
+item = it; cfg = null; LOTS = []; PRICES = [];
+clearCard();
+fUnit.innerHTML = '';
+if (!it) { fUnit.disabled = true; paintUnits(); lotState(); note.textContent = 'Select an item, then Run'; badge.textContent = 'Select an item'; return; }
 var units = [], i;
 if (it.f > 1) units.push([it.u, it.f]);
 for (i = 0; i < it.us.length; i++) units.push([it.us[i][0], +it.us[i][1]]);
@@ -152,10 +189,10 @@ units.forEach(function (u) {
 var o = document.createElement('option'); o.value = String(u[1]); o.textContent = u[0]; fUnit.appendChild(o);
 });
 fUnit.disabled = false; fUnit.selectedIndex = 0; F = units[0][1]; UN = units[0][0]; paintUnits();
-runBtn.disabled = false; note.textContent = 'Press Run to build the card';
 badge.textContent = 'Press Run';
+if (hold) lotState(); else loadLots();
 }
-fUnit.addEventListener('change', function () { F = +fUnit.value || 1; UN = fUnit.options[fUnit.selectedIndex].textContent; paintUnits(); if (DATA) render(); });
+fUnit.addEventListener('change', function () { F = +fUnit.value || 1; UN = fUnit.options[fUnit.selectedIndex].textContent; paintUnits(); lotState(); if (DATA) render(); });
 function load(flags, lotSel, storeSel, done) {
 if (!item || busy) return;
 KF = [];
@@ -172,27 +209,18 @@ error: function () { busy = false; note.classList.remove('busy'); tBody.classLis
 }
 runBtn.addEventListener('click', function () { runCard(null); });
 function runCard(st) {
-if (!item) return;
+if (!item || (!AVG && !cfg)) return;
 closeDoc();
-from = fFrom.value || META.defFrom; to = fTo.value || META.today;
-if (from > to) { from = to; fFrom.value = from; }
-load(AVG ? 'LSA' : 'LS', AVG ? null : cfg, st, function (d) {
-LOTS = d.lots || []; PRICES = d.prices || []; STORES = d.stores || []; PP = d.pp || null;
-DATA = d; cfg = d.cfg; store = d.store; from = d.from; to = d.to;
-var ok = AVG, i;
-for (i = 0; i < LOTS.length; i++) { if (LOTS[i][0] === cfg) ok = true; }
-if (!ok && LOTS.length) { cfg = null; pickLot(LOTS[0][0]); return; }
+if ((fFrom.value && fFrom.value !== from) || (fTo.value && fTo.value !== to)) { loadLots(function () { runCard(st); }); return; }
+load(AVG ? 'SA' : 'S', AVG ? null : cfg, st, function (d) {
+STORES = d.stores || []; PP = d.pp || null; DATA = d; cfg = d.cfg; store = d.store; from = d.from; to = d.to;
 paintChips(); render();
 });
 }
 function lotName(k) { for (var i = 0; i < LOTS.length; i++) { if (LOTS[i][0] === k) return LOTS[i][1]; } return String(k); }
 function pickLot(id) {
 if (id === cfg) return;
-closeDoc();
-load('S', id, null, function (d) {
-STORES = d.stores || []; PP = d.pp || null; DATA = d; cfg = d.cfg; store = null;
-paintChips(); render();
-});
+cfg = id; closeDoc(); clearCard(); lotState();
 }
 function pickStore(s) {
 if (s === store) return;
@@ -200,22 +228,12 @@ closeDoc();
 load(AVG ? 'A' : '', cfg, s, function (d) { DATA = d; store = s; paintChips(); render(); });
 }
 function paintChips() {
-var h = '';
-LOTS.forEach(function (l) {
-h += '<button type="button" class="chip two' + (l[0] === cfg ? ' on' : '') + (l[3] ? '' : ' zero') + '" data-id="' + l[0] + '" title="Balance ' + fq(l[3] / F) + ' ' + esc(UN) + (l[4] ? ', ' + l[4] + ' movements in the period' : ', no movement in the period') + '">' +
-'<span class="chip-t">' + esc(l[1]) + '</span><span class="chip-sub">' + (l[2] ? 'exp ' + esc(l[2]) : 'no expiry') + ' ' + SEP + ' ' + fq(l[3] / F) + '</span></button>';
-});
-lotChips.innerHTML = h || '<span class="ss-empty">No lot with a balance or a movement in the period</span>';
-lotLine.style.display = AVG ? 'none' : '';
-Array.prototype.forEach.call(lotChips.querySelectorAll('.chip'), function (b) {
-b.addEventListener('click', function () { pickLot(+b.getAttribute('data-id')); });
-});
-var tb = 0, tm = 0;
+var h, tb = 0, tm = 0;
 STORES.forEach(function (s) { tb += +s[2]; tm += +s[3]; });
-h = '<button type="button" class="chip two' + (store === null ? ' on' : '') + '" data-s="" title="' + tm + ' movements in the period"><span class="chip-t">All</span><span class="chip-sub">' + fq(tb / F) + ' ' + esc(UN) + '</span></button>';
+h = '<button type="button" class="chip two' + (store === null ? ' on' : '') + '" data-s="" title="' + tm + ' movements in the period"><span class="chip-t">All</span><span class="chip-sub"><span>' + fq(tb / F) + '</span> ' + esc(UN) + '</span></button>';
 STORES.forEach(function (s) {
 h += '<button type="button" class="chip two' + (s[0] === store ? ' on' : '') + (+s[2] ? '' : ' zero') + '" data-s="' + s[0] + '" title="' + esc(s[1]) + ': ' + s[3] + ' movements in the period">' +
-'<span class="chip-t"><bdi>' + esc(s[4] || s[1]) + '</bdi></span><span class="chip-sub">' + fq(+s[2] / F) + ' ' + esc(UN) + '</span></button>';
+'<span class="chip-t"><bdi>' + esc(s[4] || s[1]) + '</bdi></span><span class="chip-sub"><span>' + fq(+s[2] / F) + '</span> ' + esc(UN) + '</span></button>';
 });
 storeChips.innerHTML = h;
 storeLine.style.display = cfg ? '' : 'none';
@@ -415,10 +433,10 @@ var it = ITM[code];
 if (!it) { alert('Item ' + code + ' is not in the item master.'); return; }
 if (it.c !== (item && item.c)) {
 shown = it.c + SEP + it.n; fItem.value = shown; qry = it.c; fItemClr.style.display = '';
-setItem(it);
-} else { closeDoc(); }
+setItem(it, 1);
 cfg = k || null;
-runCard(st);
+loadLots(function () { if (!cfg) { cfg = k || null; lotState(); } runCard(st); });
+} else { closeDoc(); cfg = k || null; lotState(); runCard(st); }
 document.querySelector('.ic-filters').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 document.getElementById('resetBtn').addEventListener('click', function () {

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/p0_jm_tokens.compact.css">
 <link rel="stylesheet" href="css/p0_sidebar.compact.css">
 <link rel="stylesheet" href="css/p0_sales.doc.compact.css">
+<link rel="stylesheet" href="css/p0_jm.po.compact.css">
 <link rel="stylesheet" href="css/itcard_itcard.compact.css">
 <link rel="stylesheet" href="../shim/responsive.css">
 <script src="../data/load.js"></script>
@@ -43,8 +44,8 @@
         </div>
     </div>
 
-    <!-- Filters (20/10/2026, STOCK pattern - user decision): the card spans the table width; main block = row 1 the item search, row 2 period . unit pills
-         (the hidden select keeps the value), then lot and warehouse chips after Run; a fixed side box holds the card switch, Run and Reset -->
+    <!-- Filters (20/10/2026, STOCK pattern - user decision): the card spans the table width; main block = row 1 the item search, row 2 period . lot list . unit pills . Run . Reset
+         (user 27/12/2026: item, then the period, then the lot picked from the period's lots, then Run); warehouse chips after Run; a fixed side box holds the card switch -->
     <div class="sk-filters ic-filters">
         <div class="sk-top">
             <div class="sk-main">
@@ -53,7 +54,7 @@
                         <label>Item</label>
                         <div class="search-select">
                             <input type="text" id="fItem" placeholder="Type a code or part of the name..." autocomplete="off">
-                            <button type="button" class="clear-btn" id="fItemClr" style="display:none">&times;</button>
+                            <span class="clear-btn" id="fItemClr" role="button" style="display:none">&times;</span>
                             <div class="ss-menu" id="itemMenu" style="display:none"></div>
                         </div>
                     </div>
@@ -67,19 +68,21 @@
                             <input type="date" id="fTo" title="End of the period (default: today)">
                         </div>
                     </div>
+                    <!-- lot list (window.icLots, ITCARD_LOTS.JS): the lots of the period, searchable; it adds its own list and clear button -->
+                    <div class="filter-group lt-grp">
+                        <label>Lot</label>
+                        <div class="lt-box" id="lotBox"><input type="text" id="fLot" placeholder="Select a lot..." autocomplete="off" disabled></div>
+                    </div>
                     <div class="filter-group">
                         <label>Unit</label>
                         <select id="fUnit" style="display:none" disabled></select>
                         <div class="tp" id="unitChips"><span class="tp-none">Select an item</span></div>
                     </div>
-                    <!-- Run beside the unit pills, it moves with their count (user 20/10/2026) -->
-                    <button type="button" class="ic-run" id="runBtn" title="Build the card" disabled>&#9654; Run</button>
-                    <!-- Reset fixed at the right end of the row, lined up with the item box (user 20/10/2026) -->
-                    <button type="button" class="sk-reset" id="resetBtn" title="Clear all filters">&#8635; Reset</button>
-                </div>
-                <div class="ic-line" id="lotLine" style="display:none">
-                    <span class="sk-lbl" title="Lots with a balance at the end date or a movement inside the period">Lots</span>
-                    <div class="sk-chips ic-lots" id="lotChips"></div>
+                    <!-- Run and Reset stay together at the end of the row; Run is hidden (its place kept) until a lot is chosen (user 27/12/2026) -->
+                    <div class="ic-act">
+                        <button type="button" class="ic-run" id="runBtn" title="Build the card" style="visibility:hidden" disabled>&#9654; Run</button>
+                        <button type="button" class="sk-reset" id="resetBtn" title="Clear all filters">&#8635; Reset</button>
+                    </div>
                 </div>
                 <div class="ic-line" id="storeLine" style="display:none">
                     <span class="sk-lbl" title="All warehouses in one sequence, or one warehouse (only warehouses the lot moved in during the period)">Warehouse</span>
@@ -156,6 +159,10 @@
 <script src="js/p0_sidebar.compact.js"></script>
 <script src="js/p0_sales.doc.compact.js"></script>
 <script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
+<script src="js/p0_jm.cards.compact.js"></script>
+<script src="js/p0_jm.ask.compact.js"></script>
+<script src="js/p0_jm.po.compact.js"></script>
 <script src="js/itcard_itcard.compact.js"></script>
 <script src="../shim/responsive.js"></script>
 </body></html>

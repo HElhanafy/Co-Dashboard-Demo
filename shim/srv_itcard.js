@@ -221,6 +221,7 @@
             out.lots = lots.map(function (l) { return l.slice(0, 5); });
             out.prices = [[it[3], 1, it[5], 1]];
         }
+        if (fl.indexOf('O') >= 0) return out;   /* lots only, before Run (27/12/2026) */
         out.cfg = cfg; out.store = store;
         if (fl.indexOf('S') >= 0 && (cfg !== null || avg)) {
             var gs = {};

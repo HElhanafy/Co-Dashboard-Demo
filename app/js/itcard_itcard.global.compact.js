@@ -201,3 +201,122 @@ out.push(x);
 if (AVG || !cost) { if (bal > 0.0005) cost = val / bal; }
 return { rows: out, bal: bal, val: val, cost: cost, odd: odd };
 };
+
+window.icLots = (function () {
+var O = null, inp, clr, menu, LOTS = [], sel = null, F = 1, off = true, open = false, q = '', act = -1,
+DOT = ' ' + String.fromCharCode(183) + ' ';
+var CSS = '.lt-grp{flex:1 1 240px;max-width:320px}' +
+'.lt-box{position:relative;width:100%}' +
+'.lt-box input{width:100%;box-sizing:border-box;height:38px;padding:0 30px 0 10px;border-radius:var(--box-r,6px);border:1px solid var(--box-line,rgba(17,28,58,.25));background:var(--box-bg,#e7e8eb);color:var(--text);font-family:inherit;font-size:var(--fs-body,13px);outline:none}' +
+'html[dir=rtl] .lt-box input{padding:0 10px 0 30px}' +
+'.lt-box input:focus{border-color:var(--navy);background:var(--panel)}' +
+'.lt-box.picked input{font-weight:600;color:var(--navy)}' +
+'html[dir=rtl] .lt-box.picked input{direction:ltr;text-align:right}' +
+'.lt-box.off{opacity:.45}' +
+'.lt-x{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);font-size:var(--fs-figure,18px);line-height:1;cursor:pointer;padding:2px 6px}' +
+'.lt-x:hover{color:var(--pink)}' +
+'.lt-menu{position:fixed;overflow-y:auto;z-index:900;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 30px rgba(26,31,54,.14);padding:4px 0;display:none}' +
+'.lt-opt{display:grid;grid-template-columns:1fr 86px 84px;gap:10px;align-items:baseline;padding:7px 12px;cursor:pointer;font-size:var(--fs-body,13px);white-space:nowrap}' +
+'.lt-opt:hover,.lt-opt.active{background:var(--navy-a12,rgba(17,28,58,.12))}' +
+'.lt-n{font-weight:600;letter-spacing:.02em;direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis}' +
+'html[dir=rtl] .lt-n{text-align:right}' +
+'.lt-e{color:var(--muted);font-size:var(--fs-hint,11px);font-variant-numeric:tabular-nums}' +
+'.lt-b{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;color:var(--navy)}' +
+'.lt-opt.zero .lt-n,.lt-opt.zero .lt-b{color:var(--muted);font-weight:500}' +
+'.lt-opt.on{background:var(--navy)}' +
+'.lt-opt.on .lt-n,.lt-opt.on .lt-e,.lt-opt.on .lt-b{color:#fff}' +
+'.lt-opt mark{background:rgba(34,184,207,.16);color:inherit;border-radius:2px;padding:0}' +
+'.lt-opt.on mark{background:rgba(255,255,255,.3)}' +
+'.lt-empty{padding:12px;color:var(--muted);font-size:var(--fs-num,12.5px);text-align:center}' +
+'.ic-act{display:flex;gap:10px;flex:none;margin-inline-start:auto}' +
+'.ic-act .ic-run,.ic-act .sk-reset{margin:0!important}' +
+'@media print{.lt-menu{display:none!important}}';
+function esc(s) {
+return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (m) {
+return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m];
+});
+}
+function fq(v) {
+var r = Math.round(v / F * 1000) / 1000; if (Math.abs(r) < 0.0005) r = 0;
+return r.toLocaleString('en-US', { maximumFractionDigits: 3 });
+}
+function mark(s, k) {
+var p = k ? s.toLowerCase().indexOf(k) : -1;
+return p < 0 ? esc(s) : esc(s.substr(0, p)) + '<mark>' + esc(s.substr(p, k.length)) + '</mark>' + esc(s.substr(p + k.length));
+}
+function cur() { for (var i = 0; i < LOTS.length; i++) { if (LOTS[i][0] === sel) return LOTS[i]; } return null; }
+function place() {
+var rc = inp.getBoundingClientRect(), w = Math.min(420, window.innerWidth - 16),
+x = window.getComputedStyle(inp).direction === 'rtl' ? rc.right - w : rc.left;
+menu.style.top = (rc.bottom + 4) + 'px';
+menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+menu.style.width = w + 'px';
+menu.style.maxHeight = Math.max(160, Math.min(330, window.innerHeight - rc.bottom - 24)) + 'px';
+}
+function paint() {
+if (!O) return;
+var k = q.toLowerCase(), h = '', n = 0, c = cur(), a, v;
+LOTS.forEach(function (l, i) {
+var lot = String(l[1]), ex = String(l[2] || '');
+if (k && lot.toLowerCase().indexOf(k) === -1 && ex.indexOf(k) === -1) return;
+h += '<div class="lt-opt' + (l[0] === sel ? ' on' : '') + (+l[3] ? '' : ' zero') + (n === act ? ' active' : '') + '" data-i="' + i + '">' +
+'<span class="lt-n">' + mark(lot, k) + '</span><span class="lt-e">' + mark(ex, k) + '</span><span class="lt-b">' + fq(+l[3]) + '</span></div>';
+n++;
+});
+menu.innerHTML = h || '<div class="lt-empty">' + (LOTS.length ? 'No lot matches' : 'No lot with a balance or a movement in the period') + '</div>';
+menu.style.display = open ? 'block' : 'none';
+if (open) place();
+v = open ? q : (c && !off ? c[1] + DOT + fq(+c[3]) : '');
+if (inp.value !== v) inp.value = v;
+inp.title = c && !off && c[2] ? 'exp ' + c[2] : '';
+O.box.className = 'lt-box' + (!open && c && !off ? ' picked' : '') + (off ? ' off' : '');
+inp.disabled = off;
+clr.style.display = open && q ? '' : 'none';
+a = menu.querySelector('.active') || (q ? null : menu.querySelector('.on'));
+if (a && open && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
+}
+function pick(i) {
+var l = LOTS[i];
+if (!l) return;
+sel = l[0]; open = false; q = ''; act = -1;
+O.pick(sel);
+paint();
+if (O.next) O.next.focus();
+}
+function init(o) {
+var st = document.createElement('style');
+st.textContent = CSS; document.head.appendChild(st);
+O = o; inp = o.box.querySelector('input');
+clr = document.createElement('span'); clr.className = 'lt-x'; clr.setAttribute('role', 'button'); clr.innerHTML = '&times;';
+menu = document.createElement('div'); menu.className = 'lt-menu';
+o.box.appendChild(clr); o.box.appendChild(menu);
+inp.addEventListener('focus', function () { open = true; q = ''; act = -1; paint(); });
+inp.addEventListener('input', function () { q = inp.value; act = -1; open = true; paint(); });
+inp.addEventListener('blur', function () { open = false; q = ''; act = -1; paint(); });
+menu.addEventListener('mousedown', function (e) {
+var t = e.target;
+e.preventDefault();
+while (t && t !== menu && !(t.getAttribute && t.getAttribute('data-i'))) t = t.parentNode;
+if (t && t !== menu) pick(+t.getAttribute('data-i'));
+});
+clr.addEventListener('mousedown', function (e) { e.preventDefault(); q = ''; act = -1; paint(); });
+inp.addEventListener('keydown', function (e) {
+var o2 = menu.querySelectorAll('.lt-opt'), k = e.key, p;
+if (k === 'ArrowDown' || k === 'ArrowUp') {
+e.preventDefault();
+if (!o2.length) return;
+act = k === 'ArrowDown' ? (act + 1) % o2.length : (act <= 0 ? o2.length - 1 : act - 1);
+open = true; paint();
+} else if (k === 'Enter' || (k === 'Tab' && !e.shiftKey)) {
+p = act >= 0 ? o2[act] : (q || (k === 'Enter' && !cur())) ? o2[0] : null;
+if (p) { e.preventDefault(); pick(+p.getAttribute('data-i')); }
+else if (k === 'Enter') { e.preventDefault(); if (cur() && O.next) O.next.focus(); }
+} else if (k === 'Escape') { inp.blur(); }
+});
+window.addEventListener('resize', function () { if (open) place(); });
+window.addEventListener('scroll', function () { if (open) place(); }, true);
+paint();
+}
+function set(lots, s, f, isOff) { LOTS = lots || []; sel = s; F = f || 1; off = !!isOff; paint(); }
+return { init: init, set: set, focus: function () { if (inp && !off) inp.focus(); } };
+}());

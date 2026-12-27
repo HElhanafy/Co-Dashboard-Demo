@@ -93,6 +93,8 @@ body.jm-has-hdr { --sk-top: var(--jm-hdr-h, 56px); }
 }
 @media print {
 html body.jm-gp .wrap > #jmPrintHead { border: 0; padding: 0; margin: 0 0 5mm; }
+html body .jm-gprint { display: none !important; }
+html body *:not(table):not(thead):not(tbody):not(tr):not(th):not(td):not(.pl-ph-co) { border-color: transparent !important; box-shadow: none !important; outline: 0 !important; }
 .pl-ph { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pl-ph-co { direction: ltr; display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 2.2mm; border-bottom: .7mm solid var(--navy); position: relative; }
 .pl-ph-co:after { content: ''; position: absolute; right: 0; bottom: -.7mm; width: 34mm; height: .7mm; background: var(--pink); }

@@ -1,6 +1,6 @@
 window.addEventListener("DOMContentLoaded",function(){
 (function () {
-var A = null, OPEN = null, HOST = null, D = null, EMPS = [], GRP = {}, GORD = {}, COST = 0, TODAY = '', SOON = '', busy = false, shown = [], lastList = [], JL = [], scrollY = 0,
+var A = null, OPEN = null, HOST = null, D = null, EMPS = [], GRP = {}, GORD = {}, COST = 0, TODAY = '', SOON = '', S30 = '', HASAL = false, busy = false, shown = [], lastList = [], JL = [], scrollY = 0,
 st = { q: '', co: '', act: 1, by: 'grp', g: '', job: '', f: '', more: 0, sort: 'no', dir: 1 }, KEY = 'ecListCols';
 var COLS = [
 { k: 'idno', t: 'ID or Iqama number', w: 118, on: 1 }, { k: 'iban', t: 'Bank IBAN', w: 250 }, { k: 'nat', t: 'Nationality', w: 96 }, { k: 'job', t: 'Job title', w: 150, on: 1 },
@@ -11,6 +11,11 @@ var COLS = [
 { k: 'rd', t: 'Last raise date', w: 100 }, { k: 'ra', t: 'Last raise amount', w: 96, num: 1, cost: 1 }, { k: 'rdays', t: 'Years since the last raise', w: 92, num: 1 },
 { k: 'bal', t: 'Leave balance', w: 84, num: 1, on: 1 }, { k: 'lv', t: 'Last leave', w: 104 }, { k: 'stl', t: 'Last settlement', w: 104 }, { k: 'stn', t: 'Last settlement amount', w: 104, num: 1, cost: 1 }, { k: 'st', t: 'Status', w: 136, on: 1 }
 ];
+COLS.push({ k: 'xi', t: 'ID or Iqama expiry', w: 104 }, { k: 'xp', t: 'Passport expiry', w: 104 }, { k: 'xd', t: 'Driving licence expiry', w: 104 }, { k: 'xo', t: 'Other papers expiry', w: 104 },
+{ k: 'lvd', t: 'Leave due', w: 104 }, { k: 'miss', t: 'Missing data', w: 200 });
+var AL = [['xi', 'ID or Iqama', 60], ['xp', 'Passports', 30], ['xd', 'Driving licences', 30], ['xo', 'Other papers', 30], ['lvd', 'Leave due', 60], ['miss', 'Missing data', 0]],
+FN = { c60: 'Contracts ending within 60 days', onl: 'On leave today', noib: 'Without a bank IBAN', noid: 'Without an ID or Iqama number' }, FC = { c60: 'cend' };
+AL.forEach(function (a) { FN[a[0]] = a[1]; FC[a[0]] = a[0]; });
 COLS.forEach(function (c) { c.def = c.on ? 1 : 0; });
 function T(s) { return A.T(s); }
 function esc(s) { return A.esc(s); }
@@ -30,11 +35,28 @@ if (!e.cstart || !e.cend || e.cend < e.cstart) { return ''; }
 m = Math.round(days(e.cstart, e.cend) / 30.4375);
 return m > 0 && m % 12 === 0 ? unit(m / 12, 'year') : unit(m, 'month');
 }
+function lim(k) { return k === 'xi' || k === 'lvd' ? SOON : S30; }
+function fit(e, f) {
+switch (f) {
+case 'c60': return !!e.cend && e.cend <= SOON;
+case 'onl': return e.onl;
+case 'noib': return !e.ib;
+case 'noid': return !e.idno;
+case 'miss': return e.mp > 0 || e.cm || !e.idno;
+}
+return !!e[f] && e[f] <= lim(f);
+}
+function missTxt(e) { var p = []; if (e.mp) { p.push(T('Papers') + ' ' + e.mp); } if (e.cm) { p.push(T('Contract')); } if (!e.idno) { p.push(T('ID number')); } return p.join(' - '); }
+function setF(k) {
+st.f = k; st.act = 1;
+if (FC[k] && k !== 'c60') { st.sort = FC[k]; st.dir = k === 'miss' ? -1 : 1; }
+else if (FC[st.sort] === st.sort) { st.sort = 'no'; st.dir = 1; }
+}
 function saved() { try { return window.localStorage.getItem(KEY); } catch (x) { return null; } }
 function save() { try { window.localStorage.setItem(KEY, COLS.filter(function (c) { return c.on; }).map(function (c) { return c.k; }).join(',')); } catch (x) { } }
 function take(d) {
 var N = d.names || [], s = saved(), keep;
-D = d; COST = +d.cost === 1 ? 1 : 0; TODAY = d.today; SOON = addDays(TODAY, 60); GRP = {}; GORD = {};
+D = d; COST = +d.cost === 1 ? 1 : 0; TODAY = d.today; SOON = addDays(TODAY, 60); S30 = addDays(TODAY, 30); HASAL = !!(d.emp.length && d.emp[0].length > 30); GRP = {}; GORD = {};
 (d.grp || []).forEach(function (g, i) { GRP[g[0]] = [g[1], g[2]]; GORD[g[0]] = i; });
 if (s !== null) { keep = s.split(','); COLS.forEach(function (c) { c.on = has(keep, c.k) ? 1 : 0; }); }
 EMPS = d.emp.map(function (a) {
@@ -43,7 +65,8 @@ sec: a[9] == null ? null : N[a[9]], g: a[10], idno: a[11], start: a[12], cstart:
 bal: a[22], lf: a[23], lt: a[24], stl: a[25], onl: +a[26] === 1, stn: a[27] == null ? null : a[27] };
 e.cy = a[28] == null ? null : +a[28];
 e.iban = a[29] || null; e.ib = a.length > 29 ? !!a[29] : true;
-e.cend = e.cstart && e.cy ? new Date(Date.UTC(+e.cstart.substring(0, 4) + e.cy, +e.cstart.substring(5, 7) - 1, +e.cstart.substring(8, 10) - 1)).toISOString().substring(0, 10) : null;
+e.cend = a[14] ? a[14] : e.cstart && e.cy ? new Date(Date.UTC(+e.cstart.substring(0, 4) + e.cy, +e.cstart.substring(5, 7) - 1, +e.cstart.substring(8, 10) - 1)).toISOString().substring(0, 10) : null;
+if (a.length > 30) { e.lvd = a[30]; e.xi = a[31]; e.xp = a[32]; e.xd = a[33]; e.xo = a[34]; e.mp = +a[35] || 0; e.cm = +a[36] === 1; } else { e.mp = 0; e.cm = false; }
 e.hm = e.hy == null ? null : Math.round(e.hy / 12 * 100) / 100;
 e.tot = e.bas == null ? null : e.bas + (e.alw || 0) + (e.hm || 0);
 e.svc = e.start ? Math.max(0, Math.floor(days(e.start, e.act ? TODAY : (e.term || TODAY)) / 365.25 * 10) / 10) : null;
@@ -68,6 +91,7 @@ case 'no': return +e.no;
 case 'name': return (AR() ? (e.na || e.ne) : (e.ne || e.na)) || '';
 case 'job': case 'dept': case 'nat': case 'sec': return nm2(e[k]);
 case 'cdur': return e.cstart && e.cend ? days(e.cstart, e.cend) : -1;
+case 'miss': return (e.mp || 0) + (e.cm ? 1 : 0) + (e.idno ? 0 : 1);
 case 'lv': return e.lf || '';
 case 'st': return !e.act ? 2 : (e.onl ? 1 : 0);
 }
@@ -81,7 +105,8 @@ case 'no': return e.no;
 case 'name': return val(e, k);
 case 'idno': return e.idno || '';
 case 'iban': return e.iban || '';
-case 'start': case 'cstart': case 'cend': case 'rd': case 'stl': return A.dmy(e[k]);
+case 'start': case 'cstart': case 'cend': case 'rd': case 'stl': case 'xi': case 'xp': case 'xd': case 'xo': case 'lvd': return e[k] ? A.dmy(e[k]) : '';
+case 'miss': return missTxt(e);
 case 'cdur': return dur(e);
 case 'svc': return e.svc == null ? '' : e.svc.toFixed(1);
 case 'job': case 'dept': case 'nat': case 'sec': return nm2(e[k]);
@@ -94,7 +119,7 @@ case 'st': return T(stKey(e));
 return '';
 }
 var dash = '<span class="el-mut">&mdash;</span>';
-function dcell(v, warn) { return '<td class="el-d' + (warn && v ? (v < TODAY ? ' exp' : (v <= SOON ? ' soon' : '')) : '') + '">' + (v ? '<span class="el-n">' + A.dmy(v) + '</span>' : dash) + '</td>'; }
+function dcell(v, warn, lm) { return '<td class="el-d' + (warn && v ? (v < TODAY ? ' exp' : (v <= (lm || SOON) ? ' soon' : '')) : '') + '">' + (v ? '<span class="el-n">' + A.dmy(v) + '</span>' : dash) + '</td>'; }
 function ncell(v, m) { return '<td class="num">' + (v == null ? dash : (m ? money(v) : esc(v))) + '</td>'; }
 function cell(e, c) {
 switch (c.k) {
@@ -102,6 +127,8 @@ case 'iban': return '<td>' + (e.iban ? '<span class="el-n" style="white-space:no
 case 'idno': return '<td>' + (e.idno ? '<span class="el-n">' + esc(e.idno) + '</span>' : '<span class="el-miss">' + esc(T('not entered')) + '</span>') + '</td>';
 case 'start': case 'cstart': case 'rd': case 'stl': return dcell(e[c.k], false);
 case 'cend': return dcell(e.cend, e.act);
+case 'xi': case 'xp': case 'xd': case 'xo': case 'lvd': return dcell(e[c.k], e.act, lim(c.k));
+case 'miss': return '<td>' + (missTxt(e) ? '<span class="el-miss">' + esc(missTxt(e)) + '</span>' : dash) + '</td>';
 case 'cdur': return '<td>' + (esc(dur(e)) || dash) + '</td>';
 case 'svc': return ncell(e.svc == null ? null : e.svc.toFixed(1));
 case 'job': case 'dept': case 'nat': case 'sec': return '<td>' + (esc(nm2(e[c.k])) || dash) + '</td>';
@@ -113,12 +140,16 @@ case 'st': return '<td class="el-st"><span class="pill ' + (!e.act ? 'bad' : e.o
 }
 return '<td></td>';
 }
-function cols() { return COLS.filter(function (c) { return c.on && (COST || !c.cost); }); }
+function cols() {
+var k = st.act && st.f ? FC[st.f] : '', l = COLS.filter(function (c) { return c.on && (COST || !c.cost); }), i;
+if (k && !l.some(function (c) { return c.k === k; })) { for (i = 0; i < COLS.length; i++) { if (COLS[i].k === k) { l.unshift(COLS[i]); } } }
+return l;
+}
 function vis() {
 var q = st.q.replace(/^\s+|\s+$/g, '').toLowerCase();
 return EMPS.filter(function (e) {
 return (st.act ? e.act : !e.act) && (!st.co || e.comp === st.co) && (!q || e.k.indexOf(q) >= 0)
-&& (!st.f || (st.f === 'c60' ? !!e.cend && e.cend <= SOON : st.f === 'onl' ? e.onl : st.f === 'noib' ? !e.ib : !e.idno));
+&& (!st.f || fit(e, st.f));
 });
 }
 function cap(a, v, name, n, on) { return '<button type="button" class="el-cap' + (on ? ' on' : '') + '" data-' + a + '="' + esc(v) + '">' + esc(name) + ' <small>' + n + '</small></button>'; }
@@ -148,7 +179,8 @@ return h + '</tbody></table>';
 }
 function kpi(cls, label, value, sub, f) { return '<div class="kpi ' + cls + (st.act && st.f === f ? ' on' : '') + '" data-f="' + f + '"><div class="label">' + esc(T(label)) + '</div><div class="value">' + value + '</div><div class="sub">' + sub + '</div></div>'; }
 function head() {
-var a = 0, off = 0, c60 = 0, cx = 0, noid = 0, noib = 0, onl = 0;
+var a = 0, off = 0, c60 = 0, cx = 0, noid = 0, noib = 0, onl = 0, al = {};
+AL.forEach(function (x) { al[x[0]] = 0; });
 EMPS.forEach(function (e) {
 if (!e.act) { off++; return; }
 a++;
@@ -156,11 +188,16 @@ if (e.cend) { if (e.cend < TODAY) { cx++; } else if (e.cend <= SOON) { c60++; } 
 if (!e.idno) { noid++; }
 if (!e.ib) { noib++; }
 if (e.onl) { onl++; }
+AL.forEach(function (x) { if (fit(e, x[0])) { al[x[0]]++; } });
 });
 $('elKpi').innerHTML = kpi('k-sales', 'Active employees', a, '<b class="el-n">' + off + '</b> ' + esc(T('service ended')), '')
 + kpi('k-margin', 'Contracts ending within 60 days', c60, '<b class="el-n">' + cx + '</b> ' + esc(T('already ended')), 'c60')
 + kpi('k-profit', 'On leave today', onl, '&nbsp;', 'onl') + kpi('k-cost', 'Without an ID or Iqama number', noid, '&nbsp;', 'noid')
 + kpi('k-cost', 'Without a bank IBAN', noib, '&nbsp;', 'noib');
+$('elAl').style.display = HASAL ? '' : 'none';
+$('elAl').innerHTML = '<span class="el-lbl">' + esc(T('Alerts')) + '</span>' + AL.map(function (x) {
+return '<button type="button" class="el-cap' + (st.act && st.f === x[0] ? ' on' : '') + (al[x[0]] ? '' : ' z') + '" data-al="' + x[0] + '">' + esc(T(x[1])) + ' <small>' + al[x[0]] + '</small></button>';
+}).join('');
 $('elSt').innerHTML = '<button type="button" class="lvl-btn' + (st.act ? ' active' : '') + '" data-a="1">' + esc(T('Active')) + ' <small>' + a + '</small></button>'
 + '<button type="button" class="lvl-btn' + (st.act ? '' : ' active') + '" data-a="0">' + esc(T('Service ended')) + ' <small>' + off + '</small></button>';
 }
@@ -176,17 +213,18 @@ if (!st.act) { f('', T('Service ended')); }
 if (st.co) { f('Company', T(st.co === 'ITS' ? 'Sister Co.' : 'Co. Dashboard')); }
 if (st.g && lastList.length) { f(st.by === 'dept' ? 'Department' : 'Group', lastList[0].name); }
 if (st.job) { for (i = 0; i < JL.length; i++) { if (JL[i][0] === st.job) { f('Profession', JL[i][1]); } } }
-if (st.f) { f('', T(st.f === 'c60' ? 'Contracts ending within 60 days' : st.f === 'onl' ? 'On leave today' : st.f === 'noib' ? 'Without a bank IBAN' : 'Without an ID or Iqama number')); }
+if (st.f && FN[st.f]) { f(FC[st.f] && st.f !== 'c60' ? 'Alerts' : '', T(FN[st.f])); }
 if (st.q) { f('Search', st.q); }
 return p.join('');
 }
 function draw() {
-var base = vis(), rows, all, cs = cols(), W = 44 + 84 + 230 + cs.reduce(function (s, c) { return s + c.w; }, 0), h = '', list, n = 0, jm = {}, jl = [];
+var base = vis(), rows, all, cs = cols(), W = 44 + 84 + 230 + cs.reduce(function (s, c) { return s + c.w; }, 0), h = '', list, n = 0, jm = {}, jl = [], mp = 0, mc = 0, mi = 0;
 if (st.g && !base.some(function (e) { return keyOf(e).k === st.g; })) { st.g = ''; }
 base.forEach(function (e) { var o; if (st.g && keyOf(e).k !== st.g) { return; } o = jm[e.jk]; if (!o) { o = jm[e.jk] = [e.jk, nm2(e.job) || T('Not classified'), 0]; jl.push(o); } o[2]++; });
 if (st.job && !jm[st.job]) { st.job = ''; }
 jl.sort(function (x, y) { return x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0; });
 rows = st.job ? base.filter(function (e) { return e.jk === st.job; }) : base;
+rows.forEach(function (e) { mp += e.mp || 0; mc += e.cm ? 1 : 0; mi += e.idno ? 0 : 1; });
 all = groups(rows); list = st.g ? all.filter(function (g) { return g.key === st.g; }) : all;
 JL = jl;
 $('elMore').className = 'el-more' + (st.more ? ' open' : '');
@@ -200,7 +238,8 @@ n += g.rows.length;
 h += '<div class="el-block">' + (st.by === 'none' ? '' : '<div class="el-title" style="min-width:' + W + 'px"><span>' + esc(g.name) + '</span><span class="cnt">' + g.rows.length + '</span></div>') + table(g, cs, W) + '</div>';
 });
 $('elSheet').innerHTML = h || '<div class="table-loader">' + esc(T('No employee fits this filter')) + '</div>';
-$('elSub').innerHTML = '<b class="el-n">' + n + '</b> ' + esc(T('rows')) + ' &mdash; ' + esc(T('click an employee to open the card'));
+$('elSub').innerHTML = '<b class="el-n">' + n + '</b> ' + esc(T('rows')) + (st.f === 'miss' && !st.g ? ' &mdash; ' + esc(T('Papers')) + ' <b class="el-n">' + mp + '</b> &middot; ' + esc(T('Contract')) + ' <b class="el-n">' + mc + '</b> &middot; '
++ esc(T('ID number')) + ' <b class="el-n">' + mi + '</b>' : '') + ' &mdash; ' + esc(T('click an employee to open the card'));
 $('elPt').innerHTML = '<div class="pt-top"><span class="pt-co">Co. Dashboard</span><span class="el-n">' + A.dmy(TODAY) + '</span></div><div class="pt-title">' + esc(T('Employees list')) + '</div><div class="pt-meta">' + title() + '</div>';
 $('ecListRoot').className = cs.length > 15 ? 'el-dense' : (cs.length > 10 ? 'el-mid' : '');
 Array.prototype.forEach.call($('elBy').querySelectorAll('.lvl-btn'), function (b) { b.className = 'lvl-btn' + (b.getAttribute('data-by') === st.by ? ' active' : ''); });
@@ -256,7 +295,7 @@ HOST.innerHTML = '<div id="ecListRoot"><div class="kpi-row el-kpi" id="elKpi"></
 + '<select class="el-sel" id="elCo"><option value="">' + esc(T('All companies')) + '</option><option value="Co.">' + esc(T('Co. Dashboard')) + '</option><option value="ITS">' + esc(T('Sister Co.')) + '</option></select>'
 + '<div class="level-tabs" id="elSt"></div><span class="sp"></span><div class="el-by"><span class="el-lbl">' + esc(T('Group by')) + '</span><div class="level-tabs" id="elBy">'
 + [['grp', 'Group'], ['dept', 'Department'], ['none', 'No groups']].map(function (o) { return '<button type="button" class="lvl-btn" data-by="' + o[0] + '">' + esc(T(o[1])) + '</button>'; }).join('')
-+ '</div></div><button type="button" class="el-more" id="elMore"></button><button type="button" class="el-reset" id="elReset">' + esc(T('Reset')) + '</button></div><div class="el-gt" id="elGt"></div><div class="el-cols" id="elCols"></div><div class="table-scroll" id="elSheet"></div></div></div>';
++ '</div></div><button type="button" class="el-more" id="elMore"></button><button type="button" class="el-reset" id="elReset">' + esc(T('Reset')) + '</button></div><div class="el-caps el-al" id="elAl"></div><div class="el-gt" id="elGt"></div><div class="el-cols" id="elCols"></div><div class="table-scroll" id="elSheet"></div></div></div>';
 root = $('ecListRoot');
 $('elQ').value = st.q; $('elCo').value = st.co;
 if (window.jmExport) { window.jmExport.attach($('elExport'), { pdf: pdf, excel: xls }); }
@@ -269,8 +308,9 @@ else if (ev.key === 'Escape') { $('elQ').value = ''; st.q = ''; draw(); }
 $('elCo').addEventListener('change', function () { st.co = $('elCo').value; draw(); }, false);
 root.addEventListener('click', function (ev) {
 var b = ev.target.closest('button'), th = ev.target.closest('th[data-k]'), tr = ev.target.closest('tr.drill-row'), kp = ev.target.closest('.kpi[data-f]'), k;
-if (kp) { k = kp.getAttribute('data-f'); st.f = st.f === k ? '' : k; st.act = 1; head(); draw(); }
-else if (b && b.hasAttribute('data-a')) { st.act = +b.getAttribute('data-a'); st.f = ''; st.g = ''; head(); draw(); }
+if (kp) { k = kp.getAttribute('data-f'); setF(st.f === k ? '' : k); head(); draw(); }
+else if (b && b.hasAttribute('data-al')) { k = b.getAttribute('data-al'); setF(st.f === k ? '' : k); head(); draw(); }
+else if (b && b.hasAttribute('data-a')) { setF(''); st.act = +b.getAttribute('data-a'); st.g = ''; head(); draw(); }
 else if (b && b.id === 'elReset') { st.q = ''; st.co = ''; st.act = 1; st.g = ''; st.job = ''; st.f = ''; st.sort = 'no'; st.dir = 1; st.by = 'grp'; st.more = 0; $('elQ').value = ''; $('elCo').value = '';
 COLS.forEach(function (c) { c.on = c.def; }); try { window.localStorage.removeItem(KEY); } catch (x) { }
 head(); chips(); draw(); }
@@ -291,6 +331,12 @@ head(); chips(); draw();
 window.scrollTo(0, scrollY);
 }
 function go(e) { scrollY = window.pageYOffset; OPEN(e.code); window.scrollTo(0, 0); }
+(function () {
+var g = '', m, M = { CEND: 'c60', ID: 'xi', PASS: 'xp', DL: 'xd', OTHER: 'xo', LEAVE: 'lvd', MISS: 'miss' };
+try { g = window.sessionStorage.getItem('jmGo') || ''; if (g.indexOf('EMPCARD:') === 0) { window.sessionStorage.removeItem('jmGo'); } } catch (x) { g = ''; }
+m = /^EMPCARD:(CEND|ID|PASS|DL|OTHER|LEAVE|MISS)$/.exec(g);
+if (m) { setF(M[m[1]]); if (m[1] === 'CEND') { st.sort = 'cend'; st.dir = 1; } }
+}());
 window.ecList = {
 show: function (host, api, open) { A = api; OPEN = open; HOST = host; if (D) { paint(); } else { load(); } },
 reload: function () { D = null; if (HOST && HOST.querySelector('.ec-pa') === null) { load(); } }

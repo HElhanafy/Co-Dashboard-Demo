@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/p0_jm_tokens.compact.css">
 <link rel="stylesheet" href="css/p0_sidebar.compact.css">
 <link rel="stylesheet" href="css/p0_sales.doc.compact.css">
+<link rel="stylesheet" href="css/p0_jm.po.compact.css">
 <link rel="stylesheet" href="css/empcard_empcard.compact.css">
 <link rel="stylesheet" href="css/empcard_archpap.compact.css">
 <link rel="stylesheet" href="../shim/responsive.css">
@@ -143,6 +144,9 @@ font:600 var(--fs-label) var(--font-body);white-space:nowrap;cursor:pointer;}
 .el-cap:hover{border-color:var(--navy);background:var(--panel);}
 .el-cap.on,.el-cap.on:hover{background:var(--pink);border-color:var(--pink);color:var(--panel);}
 .el-cap.on small{background:var(--panel);color:var(--pink);}
+.el-al{margin-bottom:12px;}
+.el-cap.z{opacity:.5;}
+@media print{body.el-print .el-al{display:none !important;}}
 .el-reset{height:38px;padding:0 14px;white-space:nowrap;cursor:pointer;background:var(--panel);border:1px solid var(--box-line);border-radius:var(--box-r);color:var(--navy);font:600 var(--fs-body) var(--font-body);}
 html[dir=rtl] .el-reset{font-size:var(--ar-fs-field);}
 .el-reset:hover{border-color:var(--pink);color:var(--pink);}
@@ -237,6 +241,10 @@ body.el-print #printTablePanel .table-scroll{overflow:visible !important;}
 <script src="js/p0_sidebar.compact.js"></script>
 <script src="js/p0_sales.doc.compact.js"></script>
 <script src="js/p0_gl.entry.compact.js"></script>
+<script src="js/p0_gl.stmt.compact.js"></script>
+<script src="js/p0_jm.cards.compact.js"></script>
+<script src="js/p0_jm.ask.compact.js"></script>
+<script src="js/p0_jm.po.compact.js"></script>
 <script src="js/empcard_emp.slips.compact.js"></script>
 <script src="js/empcard_empcard.list.compact.js"></script>
 <script src="js/empcard_empcard.ov.compact.js"></script>

@@ -136,7 +136,22 @@
         }
         return o;
     };
+    /* places 14 and 30 to 36 of the list (27/12/2026): the contract end and what the alert filters read (leave due, the expiry of the papers, missing data) - made up around the demo day */
+    function alDay(k) { var t = new Date(TD + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().substring(0, 10); }
     S.EMPLIST_AJAX = function () {
+        if (ROWS.length && ROWS[0].length < 31) {
+            ROWS.forEach(function (r, n) {
+                var act = r[4] === 1, sau = String(r[11] || '1').charAt(0) === '1';
+                if (r.length < 30) { r.push(n % 9 === 4 ? null : 'SA' + (10 + n % 80) + '4500000' + String(100000000000 + n * 7919 % 899999999).substring(0, 12) + '0'); }   /* place 29, a made-up IBAN */
+                r[14] = r[13] && r[28] ? (function (t) { t.setUTCFullYear(t.getUTCFullYear() + r[28]); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().substring(0, 10); }(new Date(r[13] + 'T00:00:00Z'))) : null;
+                r.push(act ? alDay(n % 9 === 1 ? -6 : n % 6 === 2 ? 12 + n : 70 + n * 9) : null,
+                       !act || n % 5 === 0 ? null : alDay(n % 8 === 3 ? -20 : n % 7 === 5 ? 25 + n : 240 + n * 7),
+                       !act || sau || n % 4 === 0 ? null : alDay(n % 10 === 7 ? 18 : 600 + n * 5),
+                       act && n % 6 === 4 ? alDay(n % 12 === 4 ? 9 : 400) : null,
+                       act && n % 11 === 8 ? alDay(n === 8 ? -30 : 150) : null,
+                       act ? n % 3 : 0, act && r[28] !== 0 && !r[14] ? 1 : 0);
+            });
+        }
         return { ok: 1, cost: 1, today: TD, grp: G.map(function (g) { return [g[0], g[2], g[1]]; }), emp: ROWS, names: NAMES };
     };
     S.EMPCARD_AJAX = function (a) {

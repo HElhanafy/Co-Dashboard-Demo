@@ -136,8 +136,8 @@ for (j = 0; j < W.length; j++) { w += '<col min="' + (j + 1) + '" max="' + (j + 
 s = $('jmHdrGroup'); e = document.querySelector('.jm-hdr-grp');
 g = s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : (e ? e.textContent : '');
 g = (g || '').replace(/^\s+|\s+$/g, '');
-info = 'PO Arrivals - ' + (VIEW === 'B' ? brName(BR) + ' branch' : 'company') + ' - sales period ' + dmy($('fFrom').value) + ' - ' + dmy($('fTo').value) + ' - ' + shows[SHOW] + (DP ? (DP === 'M' ? ' - medical items' : ' - commercial items') : '') + (NOSUT ? ' - sutures hidden' : '') + ($('fClass').value ? ' - class ' + $('fClass').value : '') + ' - quantities in the default unit' + (g ? ' - Data group: ' + g : '');
-window.svXlsx.save(info, head, lines, w + '</cols>', 'PO_Arrivals_' + (VIEW === 'B' ? BR + '_' : '') + $('fFrom').value + '_' + $('fTo').value + '.xlsx', 'PO Arrivals');
+info = 'Items on Order - ' + (VIEW === 'B' ? brName(BR) + ' branch' : 'company') + ' - sales period ' + dmy($('fFrom').value) + ' - ' + dmy($('fTo').value) + ' - ' + shows[SHOW] + (DP ? (DP === 'M' ? ' - medical items' : ' - commercial items') : '') + (NOSUT ? ' - sutures hidden' : '') + ($('fClass').value ? ' - class ' + $('fClass').value : '') + ' - quantities in the default unit' + (g ? ' - Data group: ' + g : '');
+window.svXlsx.save(info, head, lines, w + '</cols>', 'Items_on_Order_' + (VIEW === 'B' ? BR + '_' : '') + $('fFrom').value + '_' + $('fTo').value + '.xlsx', 'Items on Order');
 }
 function render() {
 var q = $('fItem').value.replace(/^\s+|\s+$/g, '').toUpperCase(), cl = $('fClass').value, now = NOW,
@@ -339,7 +339,7 @@ function runPrint(tableOnly) {
 if (!D) { alert('The report is still loading.'); return; }
 var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, orig = document.title;
 $('poPrinted').textContent = 'Sales ' + $('fFrom').value + ' to ' + $('fTo').value + ' | Printed ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-document.title = 'PO_Arrivals_' + (tableOnly ? 'Table_' : 'Dashboard_') + $('fTo').value;
+document.title = 'Items_on_Order_' + (tableOnly ? 'Table_' : 'Dashboard_') + $('fTo').value;
 if (tableOnly) { document.body.classList.add('print-mode-table'); }
 var back = function () { document.title = orig; document.body.classList.remove('print-mode-table'); window.removeEventListener('afterprint', back); };
 window.addEventListener('afterprint', back);

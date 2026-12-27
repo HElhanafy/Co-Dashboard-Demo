@@ -142,7 +142,7 @@ window.print();
 (function () {
 var LVL = 0, ITEM = null, ORD = null, PO = null, busy = false, H = null, O = {};
 function $(id) { return document.getElementById(id); }
-function root() { return O.root || 'PO Arrivals'; }
+function root() { return O.root || 'Items on Order'; }
 function fm(v, d) {
 var neg = v < 0, a = Math.abs(v), s, o = '', i, f = '';
 if (d === undefined) { d = Math.round(a * 100) / 100 === Math.round(a) ? 0 : 2; }
@@ -338,7 +338,7 @@ lines.push([[r[0] + ' : ' + r[1], 3], [r[2], 3], [H.dmy(r[3]), 0], [r[4], 0], [r
 }
 W = [14, 12, 12, 40, 26, 10, 13, 13, 12, 12, 8, 10, 12, 14, 14];
 for (j = 0; j < head.length; j++) { w += '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + W[j] + '" customWidth="1"/>'; }
-window.svXlsx.save('PO Arrivals - open purchase orders of item ' + ITEM.code + ' - ' + ITEM.name + (ORD.asof ? ' - data as of ' + ORD.asof : ''), head, lines, w + '</cols>', 'PO_Orders_' + ITEM.code + '.xlsx', 'Open orders');
+window.svXlsx.save('Items on Order - open purchase orders of item ' + ITEM.code + ' - ' + ITEM.name + (ORD.asof ? ' - data as of ' + ORD.asof : ''), head, lines, w + '</cols>', 'PO_Orders_' + ITEM.code + '.xlsx', 'Open orders');
 return;
 }
 if (LVL === 3 && PO) {

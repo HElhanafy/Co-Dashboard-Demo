@@ -11,17 +11,17 @@
     }
 
     window.DEMO_RENDERERS.prices = function () {
-        var k = {}, lc = lastChange();
+        /* class codes as the live ranges, so the class group capsule works: the first classes medical (10xx), the rest commercial (21xx) - 27/12/2026 */
+        var k = {}, NM = Math.ceil(D.classes.length * 0.6);
+        function cc(i) { return String(i < NM ? 1001 + i : 2101 + i - NM); }
         D.items.forEach(function (i) { if (i[2] !== null && i[2] >= 0) k[i[2]] = (k[i[2]] || 0) + 1; });
         var items = D.items.filter(ok).sort(function (a, b) {
             return a[2] - b[2] || (a[4] < b[4] ? -1 : a[4] > b[4] ? 1 : 0) || (a[0] < b[0] ? -1 : 1);
         }).map(function (i) {
-            var l = lc[i[0]];
-            return { c: i[0], n: i[1], cl: String(i[2] + 1), bn: 'Brand ' + i[4].slice(-2), st: 0,
-                us: [[i[3], 1, i[5], 1, l ? l[0] : '', l ? l[2] : 0]] };
+            return { c: i[0], n: i[1], cl: cc(i[2]), bn: 'Brand ' + i[4].slice(-2), u: i[3], p: i[5] };
         });
         return [{ id: 'pl-meta', data: { admin: 1, asOf: H.asOf, today: TODAY, minD: D.meta.start } },
-            { id: 'pl-classes', data: D.classes.map(function (n, i) { return { c: String(i + 1), n: n, k: k[i] || 0 }; }) },
+            { id: 'pl-classes', data: D.classes.map(function (n, i) { return { c: cc(i), n: n, k: k[i] || 0 }; }) },
             { id: 'pl-items', data: items }];
     };
 

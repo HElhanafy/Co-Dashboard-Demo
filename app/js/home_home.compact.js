@@ -197,61 +197,6 @@ return '<a class="hm-card hm-kard ' + cls + '" href="' + href + '"><div class="h
 + '<div class="hm-rl"><span>' + l1 + '</span><b>' + fmt(v1) + '</b></div><div class="hm-rl"><span>' + l2 + '</span><b>' + fmt(v2) + '</b></div></div></div>'
 + (note ? '<div class="hm-sub hm-mt6">' + note + '</div>' : '') + '<span class="hm-go">' + GO + '</span></a>';
 }
-function nice(s) {
-var w = String(s).toLowerCase().split(' '), i;
-for (i = 0; i < w.length; i++) { if (w[i]) { w[i] = w[i].charAt(0).toUpperCase() + w[i].substr(1); } }
-return w.join(' ');
-}
-function inList(a, name) { var i; for (i = 0; i < a.length; i++) { if (a[i][0] === name) { return true; } } return false; }
-function podium(rows, kind, other) {
-var ord = [1, 0, 2], h = '<div class="hm-pod' + (kind === 'c' ? ' hm-podk' : '') + '">', i, r, k, tot, cash, cr, resp, cv, fo, eff, star, mx = 0;
-for (k = 0; k < 3; k++) {
-i = ord[k]; r = rows[i]; star = inList(other, r[0]) ? ' &#9733;' : '';
-h += '<div class="hm-p' + (i + 1) + '"><b>' + (i + 1) + '</b><span>' + nice(r[0]) + star + '</span>';
-if (kind === 's') {
-tot = num(r[1]); cash = num(r[2]); cr = tot - cash;
-h += '<u>' + fmt(tot) + '</u><span>cash ' + fmt(cash) + ' (' + fmt(pct(cash, tot), 0) + '%)</span><span>credit ' + fmt(cr) + ' (' + fmt(pct(cr, tot), 0) + '%)</span>' + (r[3] ? '<span>target ' + r[3] + '%</span>' : '');
-} else {
-resp = num(r[1]); cv = num(r[2]); fo = num(r[3]); eff = pct(cv, resp);
-h += '<u>' + fmt(Math.min(eff, 100), 0) + '%</u><span>' + fmt(cv) + ' of ' + fmt(resp) + '</span><span>' + fmt(pct(fo, cv), 0) + '% from overdue' + (eff > 100 ? ' - ' + fmt(eff, 0) + '% raw' : '') + '</span>';
-}
-h += '</div>';
-}
-h += '</div>';
-for (i = 0; i < rows.length; i++) { mx = Math.max(mx, kind === 's' ? num(rows[i][1]) : num(rows[i][2])); }
-if (rows.length > 3) {
-h += '<div class="hm-prow">';
-for (i = 3; i < rows.length; i++) {
-r = rows[i]; star = inList(other, r[0]) ? ' &#9733;' : '';
-if (kind === 's') {
-tot = num(r[1]); cash = num(r[2]); cr = tot - cash;
-h += '<span class="hm-rk">' + (i + 1) + '</span><div><div class="hm-pn">' + nice(r[0]) + star + ' <span>cash ' + fmt(cash) + ' (' + fmt(pct(cash, tot), 0) + '%) - credit ' + fmt(cr) + ' (' + fmt(pct(cr, tot), 0) + '%)' + (r[3] ? ' - target ' + r[3] + '%' : '') + '</span></div>'
-+ '<div class="hm-bar"><i style="width:' + pct(cash, mx).toFixed(1) + '%;background:#111c3a"></i><i style="width:' + pct(Math.max(cr, 0), mx).toFixed(1) + '%;background:#c6c9d0"></i></div></div><span class="hm-pv">' + fmt(tot) + '</span>';
-} else {
-resp = num(r[1]); cv = num(r[2]); fo = num(r[3]); eff = pct(cv, resp);
-h += '<span class="hm-rk">' + (i + 1) + '</span><div><div class="hm-pn">' + nice(r[0]) + star + ' <span>' + fmt(cv) + ' of ' + fmt(resp) + ' - ' + fmt(pct(fo, cv), 0) + '% from overdue</span></div>'
-+ '<div class="hm-bar"><i style="width:' + pct(fo, mx).toFixed(1) + '%;background:#22b8cf"></i><i style="width:' + pct(Math.max(cv - fo, 0), mx).toFixed(1) + '%;background:#f6b3d9"></i></div></div><span class="hm-pv">' + fmt(Math.min(eff, 100), 0) + '%</span>';
-}
-}
-h += '</div>';
-}
-return h;
-}
-function drawPods() {
-var p = D.pods || {}, s = p.sales || [], c = p.coll || [], h = '', n = 0, m = MN[D.meta.mo - 1] + ' ' + D.meta.y;
-if (s.length >= 3) {
-n++;
-h += '<a class="hm-card" href="' + link('SALES') + '"><h3 class="hm-h3">Salesman of the month - sales <em>' + m + ' - private sector, cash first</em></h3>' + podium(s, 's', c)
-+ '<div class="hm-lg hm-mt12"><b style="background:#111c3a;margin-left:0"></b>Cash<b style="background:#c6c9d0"></b>Credit - &#9733; on both podiums</div><span class="hm-go">' + GO + '</span></a>';
-}
-if (c.length >= 3) {
-n++;
-h += '<a class="hm-card" href="' + link('COLLECTION') + '"><h3 class="hm-h3">Salesman of the month - collection <em>' + m + ' - efficiency %, cash sales excluded</em></h3>' + podium(c, 'c', s)
-+ '<div class="hm-lg hm-mt12"><b style="background:#22b8cf;margin-left:0"></b>From overdue<b style="background:#f6b3d9"></b>Regular - collected of collectible, capped at 100%</div><span class="hm-go">' + GO + '</span></a>';
-}
-el('hm-pods').className = n ? 'hm-sec hm-g' + n : '';
-el('hm-pods').innerHTML = h;
-}
 function accTile() {
 var a = D.acc[PER] || {}, rv = num(a.rv), cg = num(a.cg), sd = num(a.sd), ga = num(a.ga), oi = num(a.oi), zk = num(a.zk), np = num(a.np);
 var ex = cg + sd + ga + zk, seg = [cg, sd, ga, Math.max(np, 0)], col = ['#9aa0d8', '#bfc3e8', '#dfe1f4', '#111c3a'], nm =['cost of sales', 'selling', 'admin', 'net'];
@@ -387,7 +332,6 @@ drawSup();
 el('hm-ar').innerHTML = D.ar ? arTile() : '';
 drawProfit();
 drawAcc();
-drawPods();
 el('hm-stock').innerHTML = D.stock ? stockTile() : '';
 finLayout();
 el('hm-caps').style.visibility = (D.sales || D.target || D.profit || D.acc) ? 'visible' : 'hidden';
@@ -418,7 +362,9 @@ function pullArc() {
 apex.server.process('HOME_ARC_AJAX', {}, { dataType: 'json', success: function (d) { if (d && d.ok && d.arc && D) { D.arc = d.arc; alerts(); } } });
 }
 function pullAl() {
-apex.server.process('RENT_AJAX', { x01: 'alert' }, { dataType: 'json', success: function (d) { if (d && d.ok && d.al && d.al.length && D) { D.al = (D.al || []).concat(d.al); alerts(); } }, error: function () { return; } });
+['RENT_AJAX', 'EMPEVAL_AJAX'].forEach(function (p) {
+apex.server.process(p, { x01: 'alert' }, { dataType: 'json', success: function (d) { if (d && d.ok && d.al && d.al.length && D) { D.al = (D.al || []).concat(d.al); alerts(); } }, error: function () { return; } });
+});
 }
 function pull() {
 apex.server.process('HOME_KPI_AJAX', {}, {

@@ -259,6 +259,9 @@ a.hm-k-vio { border-left-color: #7a4fc4; }
 .hm-al-head u.a, .hm-al-ch i.a, .hm-al-row u.a { background: var(--hm-am); }
 .hm-al-row em.r { color: var(--hm-rd); }
 .hm-al-row em.a { color: var(--hm-am); }
+.hm-al-row u.n { background: var(--border); }
+.hm-al-row em.n { color: var(--muted); font-size: var(--fs-body); }
+.hm-al-row u.n + span b { font-weight: 400; color: var(--muted); }
 .hm-al-row.k { animation: hm-blink 1.2s steps(1, end) infinite; }
 .hm-al-row.k:hover { animation: none; }
 @keyframes hm-blink { 0% { opacity: 1; } 50% { opacity: .3; } 100% { opacity: 1; } }

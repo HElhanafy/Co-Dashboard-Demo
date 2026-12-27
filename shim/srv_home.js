@@ -322,4 +322,13 @@
         if (p && p.x01 === 'rearch') return { ok: 1, done: H.archivedThru(), st: 'SUCCESS', msg: '', sec: 2 };
         return board();
     };
+    /* the HR and vehicle lines of the Needs attention panel (27/12/2026): made-up counts in the shape of DASH_EMP_ALERT_JSON and DASH_FLEET_ALERT_JSON; n = the quiet line of missing data */
+    S.EMP_ALERT_AJAX = function () {
+        return { ok: 1, al: [['Human Resources', 'r', 'Work contracts ended', '2 more ending within 60 days', '1', 'EMPCARD', 'CEND'], ['Human Resources', 'r', 'Expired ID or Iqama', '4 more expiring within 60 days', '2', 'EMPCARD', 'ID'],
+            ['Human Resources', 'a', 'Leave due within 60 days', '', '5', 'EMPCARD', 'LEAVE'], ['Human Resources', 'n', 'Missing data', '18 papers - 6 contracts not registered', '24', 'EMPCARD', 'MISS']] };
+    };
+    S.FLEET_ALERT_AJAX = function () {
+        return { ok: 1, al: [['Vehicles', 'r', 'Expired vehicle registration', '1 more expiring within 30 days', '1', 'FLEETCARD', 'LIC'], ['Vehicles', 'a', 'Periodic inspection due within 30 days', '', '2', 'FLEETCARD', 'INSP'],
+            ['Vehicles', 'n', 'Missing data', '7 dates - 3 driving licences', '10', 'FLEETCARD', 'MISS']] };
+    };
 })();

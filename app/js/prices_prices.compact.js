@@ -205,8 +205,16 @@ window.print();
 window.addEventListener('beforeprint', function () {
 var wrap = document.querySelector('.wrap'), box = document.getElementById('jmPrintHead'), ar = document.documentElement.getAttribute('dir') === 'rtl';
 if (!box) { box = document.createElement('div'); box.id = 'jmPrintHead'; wrap.insertBefore(box, wrap.firstChild); }
-box.innerHTML = '<div class="pl-ph"><div class="pl-ph-co"><b dir="ltr">' + esc(META.coE || 'Co. Dashboard') + '</b><b dir="rtl">' + esc(META.coA || T('Co. Dashboard')) + '</b></div>' +
-'<div class="pl-ph-t">' + esc((ar ? META.ttA : META.ttE) || T('Price List')) + '</div></div>';
+box.innerHTML = '<div class="pl-ph"><div class="pl-ph-t">' + esc((ar ? META.ttA : META.ttE) || T('Price List')) + '</div></div>';
+var cs = window.getComputedStyle(document.documentElement), navy = cs.getPropertyValue('--navy').replace(/\s/g, ''), pink = cs.getPropertyValue('--pink').replace(/\s/g, ''),
+st = document.getElementById('plPageCo'), q = function (s) { var o = '', i; for (i = 0; i < s.length; i++) { o += '\\' + s.charCodeAt(i).toString(16) + ' '; } return '"' + o + '"'; },
+bx = 'font:700 17px ' + window.getComputedStyle(document.body).fontFamily + ' !important;color:' + navy + ' !important;vertical-align:bottom;white-space:nowrap;padding:0 0 2.2mm;margin:0 0 3.5mm;border-bottom:.7mm solid ',
+rule = '{margin:21mm 10mm 10mm !important;@top-left{content:' + q(META.coE || 'Co. Dashboard') + ' !important;text-align:left;letter-spacing:.06em;width:calc(100% - 34mm);' + bx + navy + ';}' +
+'@top-right{content:' + q(META.coA || T('Co. Dashboard')) + ' !important;text-align:right;width:34mm;' + bx + pink + ';}}',
+css = '';
+['', ' :left', ' :right', ' plPortrait', ' plPortrait:left', ' plPortrait:right'].forEach(function (p) { css += '@page' + p + rule; });
+if (!st) { st = document.createElement('style'); st.id = 'plPageCo'; }
+document.body.appendChild(st); st.textContent = '@media print{' + css + '}';
 }, false);
 function doExcel() {
 if (!window.plXlsx) { say('Excel writer not loaded (PRICES_XLSX.JS).'); return; }

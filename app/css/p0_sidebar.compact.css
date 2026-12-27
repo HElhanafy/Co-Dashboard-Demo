@@ -397,16 +397,7 @@ body.jm-sb-open .jm-gbar-sel { opacity: 1; }
 .jm-gbar-sel:hover, .jm-gbar-sel:focus { border-color: var(--jm-sb-navy); }
 .jm-gbar-sel:disabled { opacity: .6; cursor: progress; }
 body.jm-has-sb:not(.jm-sb-open) .jm-gbar-sel { visibility: hidden; }
-.jm-gprint { display: none; }
-@media print {
-.jm-gprint {
-display: block !important;
-margin: 0 0 8px;
-font-size: 12px;
-font-weight: 700;
-color: #000;
-}
-}
+.jm-gprint { display: none !important; }
 .jm-sb-scrim {
 position: fixed;
 inset: 0;

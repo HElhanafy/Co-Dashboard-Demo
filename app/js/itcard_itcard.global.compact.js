@@ -320,3 +320,93 @@ paint();
 function set(lots, s, f, isOff) { LOTS = lots || []; sel = s; F = f || 1; off = !!isOff; paint(); }
 return { init: init, set: set, focus: function () { if (inp && !off) inp.focus(); } };
 }());
+
+window.icQty = (function () {
+var CSS = '#icQtySheet{display:none}' +
+'@media print{' +
+'body.ic-qty>*:not(#icQtySheet){display:none!important}' +
+'body.ic-qty #icQtySheet{display:block!important;font-family:var(--font-body);color:#000;background:#fff}' +
+'#icQtySheet .qh{border-bottom:1px solid #999;padding-bottom:6px;margin-bottom:8px}' +
+'#icQtySheet .q1{display:flex;align-items:baseline;gap:8px}' +
+'#icQtySheet .qc{font-size:10px;color:#555}' +
+'#icQtySheet .qn{font-size:13px;font-weight:700}' +
+'#icQtySheet .qt{margin-inline-start:auto;font-size:10px;font-weight:700;color:var(--navy);border:1px solid var(--box-line);background:var(--box-bg);border-radius:6px;padding:2px 8px}' +
+'#icQtySheet .q2{display:flex;flex-wrap:wrap;gap:3px 22px;margin-top:5px}' +
+'#icQtySheet .qk{font-size:8px;color:#555}' +
+'#icQtySheet .qv{font-size:10px;font-weight:700}' +
+'#icQtySheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;font-variant-numeric:tabular-nums}' +
+'#icQtySheet thead{display:table-header-group}' +
+'#icQtySheet tr{page-break-inside:avoid}' +
+'#icQtySheet th{background:var(--box-bg);color:var(--navy);border:1px solid #c6c9d0;padding:4px 6px;font-size:10.5px;font-weight:700;text-align:start;position:static}' +
+'#icQtySheet td{border:1px solid #c9cdde;padding:4px 6px;vertical-align:middle;color:#000;background:#fff;word-wrap:break-word}' +
+'#icQtySheet .r{text-align:end;white-space:nowrap}' +
+'#icQtySheet td.n{color:#555;text-align:center}' +
+'#icQtySheet td.k,#icQtySheet td.d{white-space:nowrap}' +
+'#icQtySheet td small{display:block;font-size:9px;color:#555}' +
+'#icQtySheet td.qi{color:var(--good);font-weight:700}' +
+'#icQtySheet td.qo{color:var(--bad);font-weight:700}' +
+'#icQtySheet td.z{color:#aaa}' +
+'#icQtySheet td.b{background:var(--box-bg);font-weight:700}' +
+'#icQtySheet tr.in td.b{color:var(--good)}' +
+'#icQtySheet tr.out td.b{color:var(--bad)}' +
+'#icQtySheet tr.op td{background:#fafafa;font-weight:700;color:#555}' +
+'#icQtySheet tfoot td{background:var(--box-bg);font-weight:700}' +
+'#icQtySheet th,#icQtySheet td{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+'}';
+var PAGE = '@media print{@page{size:A4 portrait;margin:10mm}}', done = false, DASH = String.fromCharCode(8211);
+function T(s) { return window.jmT ? window.jmT(s) : s; }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function style(txt, id) { var s = document.createElement('style'); if (id) s.id = id; s.textContent = txt; document.head.appendChild(s); return s; }
+function kv(k, v) { return '<span><span class="qk">' + esc(T(k)) + '</span> <span class="qv">' + v + '</span></span>'; }
+function ltr(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
+function build(C) {
+var F = C.F, L = C.L, AVG = C.AVG, K = C.K, h = '', ti = 0, to = 0, q = function (v) { return C.fq(v / F); };
+h += '<div class="qh"><div class="q1"><span class="qc">' + esc(C.item.c) + '</span><span class="qn" dir="auto">' + esc(C.item.n) + '</span><span class="qt">' + esc(T('Quantities')) + '</span></div><div class="q2">' +
+(AVG ? '' : kv('Lot', L ? ltr(L[1]) : DASH) + (L && L[2] ? kv('Expiry', ltr(L[2])) : '')) +
+kv('Unit', esc(C.UN)) + kv('Period', ltr(C.dmy(C.from) + ' ' + DASH + ' ' + C.dmy(C.to))) +
+kv('Warehouse', '<bdi>' + esc(T(C.scope)) + '</bdi>') + kv('Balance', ltr(q(K.bal) + ' ' + C.UN)) + '</div></div>';
+h += '<table><colgroup><col style="width:28px"><col style="width:76px"><col style="width:78px"><col><col style="width:76px"><col style="width:76px"><col style="width:86px"></colgroup>' +
+'<thead><tr><th>#</th><th>' + esc(T('DATE')) + '</th><th>' + esc(T('TYPE')) + '</th><th>' + esc(T('DETAILS')) + '</th><th class="r">' + esc(T('IN QTY')) + '</th><th class="r">' + esc(T('OUT QTY')) + '</th><th class="r">' + esc(T('BALANCE')) + '</th></tr></thead><tbody>';
+h += '<tr class="op"><td class="n"></td><td class="d">' + esc(C.dmy(C.from)) + '</td><td colspan="2">' + esc(T('Opening balance')) + '</td><td class="r z">' + DASH + '</td><td class="r z">' + DASH + '</td><td class="r b">' + q(+C.DATA.open[0]) + '</td></tr>';
+C.rows.forEach(function (w, n) {
+var d = w.r, isIn = w.qi > 0;
+ti += w.qi; to += w.qo;
+h += '<tr class="' + (isIn ? 'in' : 'out') + '"><td class="n">' + (n + 1) + '</td><td class="d">' + esc(d[0]) + '</td><td class="k">' + esc(T(C.kindOf(d[4], d[5], d[2]))) + '</td>' +
+'<td>' + (d[5] === 5 ? esc(T('To')) + ' ' : d[5] === 6 ? esc(T('From')) + ' ' : '') + '<bdi>' + esc(C.party(d)) + '</bdi>' + (AVG ? '<small>' + ltr(C.lotName(d[21])) + '</small>' : '') + '</td>' +
+(w.qi ? '<td class="r qi">' + q(w.qi) + '</td>' : '<td class="r z">' + DASH + '</td>') +
+(w.qo ? '<td class="r qo">' + q(w.qo) + '</td>' : '<td class="r z">' + DASH + '</td>') +
+'<td class="r b">' + q(w.bal) + '</td></tr>';
+});
+h += '</tbody><tfoot><tr><td colspan="4">' + esc(T('TOTAL ' + C.rows.length + ' movements' + (C.filtered ? ' of ' + K.rows.length + ' (filtered)' : ''))) + '</td><td class="r">' + q(ti) + '</td><td class="r">' + q(to) + '</td><td class="r">' + q(K.bal) + '</td></tr></tfoot></table>';
+return h;
+}
+return {
+attach: function (box, fn) {
+var m = box && box.querySelector('.jx-menu'), b;
+if (!m || m.querySelector('[data-jx=qty]')) return;
+b = document.createElement('button');
+b.type = 'button'; b.setAttribute('data-jx', 'qty');
+b.innerHTML = '<i class="pdf">PDF</i>PDF quantities';
+b.addEventListener('click', fn);
+m.appendChild(b);
+},
+print: function (C) {
+var el = document.getElementById('icQtySheet'), pg, orig = document.title, back;
+if (!C || !C.K) return;
+if (!done) { style(CSS); done = true; }
+if (!el) { el = document.createElement('div'); el.id = 'icQtySheet'; document.body.appendChild(el); }
+el.innerHTML = build(C);
+pg = style(PAGE);
+document.title = 'Item Card ' + C.item.c + ' qty ' + (C.AVG ? 'average' : C.L ? C.L[1] : '') + ' ' + C.dmy(C.from) + '-' + C.dmy(C.to);
+document.body.classList.add('ic-qty');
+back = function () {
+document.title = orig; document.body.classList.remove('ic-qty');
+if (pg.parentNode) pg.parentNode.removeChild(pg);
+window.removeEventListener('afterprint', back);
+};
+window.addEventListener('afterprint', back);
+window.print();
+},
+build: build
+};
+})();

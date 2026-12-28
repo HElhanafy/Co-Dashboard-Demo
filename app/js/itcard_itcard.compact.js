@@ -466,17 +466,21 @@ window.removeEventListener('afterprint', back);
 window.addEventListener('afterprint', back);
 window.print();
 }
-function doExcel() {
-if (!DOC && (!DATA || (!cfg && !AVG))) { alert('Run the card first.'); return; }
-var K = DOC ? null : calc();
-window.icExcel({ DOC: DOC, DATA: DATA, item: item, store: store, F: F, UN: UN, from: from, to: to, ADM: ADM, AVG: AVG, lotName: lotName,
+function doExcel(q) {
+if ((q === 1 || !DOC) && (!DATA || (!cfg && !AVG))) { alert('Run the card first.'); return; }
+var K = DOC && q !== 1 ? null : calc();
+(q === 1 ? window.icQty.print : window.icExcel)({ DOC: DOC, DATA: DATA, item: item, store: store, F: F, UN: UN, from: from, to: to, ADM: ADM, AVG: AVG, lotName: lotName,
 L: lotInfo(), scope: scopeName(), rows: K ? visRows(K.rows) : [], kindOf: kindOf, party: party, whName: whName,
 fc: fc, fq: fq, dmy: dmy, filtered: KF.length > 0 || OF, K: K });
 }
 (function () {
 var box = document.getElementById('exportBox');
 if (!box) return;
-if (window.jmExport) { window.jmExport.attach(box, { pdf: doPrint, excel: doExcel }); return; }
+if (window.jmExport) {
+window.jmExport.attach(box, { pdf: doPrint, excel: function () { doExcel(); } });
+if (window.icQty) window.icQty.attach(box, function () { doExcel(1); });
+return;
+}
 box.innerHTML = '<button type="button" class="btn-print btn-excel" id="excelBtn" disabled>Export Excel</button> ' +
 '<button type="button" class="btn-print" id="printTableBtn" disabled>Print / PDF</button>';
 excelBtn = document.getElementById('excelBtn'); printBtn = document.getElementById('printTableBtn');

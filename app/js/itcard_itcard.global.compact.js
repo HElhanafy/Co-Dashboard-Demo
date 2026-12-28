@@ -326,47 +326,54 @@ var CSS = '#icQtySheet{display:none}' +
 '@media print{' +
 'body.ic-qty>*:not(#icQtySheet){display:none!important}' +
 'body.ic-qty #icQtySheet{display:block!important;font-family:var(--font-body);color:#000;background:#fff}' +
-'#icQtySheet .qh{border-bottom:1px solid #999;padding-bottom:6px;margin-bottom:8px}' +
+'#icQtySheet th.hd{background:#fff!important;border:0;padding:0 0 4mm;font-weight:400;color:#000}' +
+'#icQtySheet .q0{direction:ltr;display:flex;align-items:flex-end}' +
+'#icQtySheet .q0 b{font-size:17px;font-weight:700;color:var(--navy);line-height:1.2;padding-bottom:2.2mm;white-space:nowrap}' +
+'#icQtySheet .q0 .e{flex:1;text-align:left;letter-spacing:.06em;border-bottom:.7mm solid var(--navy)}' +
+'#icQtySheet .q0 .a{width:34mm;text-align:right;border-bottom:.7mm solid var(--pink)}' +
+'#icQtySheet .qt{margin:4.5mm 0 4mm;text-align:center;font-size:16px;font-weight:700;color:#000}' +
 '#icQtySheet .q1{display:flex;align-items:baseline;gap:8px}' +
-'#icQtySheet .qc{font-size:10px;color:#555}' +
-'#icQtySheet .qn{font-size:13px;font-weight:700}' +
-'#icQtySheet .qt{margin-inline-start:auto;font-size:10px;font-weight:700;color:var(--navy);border:1px solid var(--box-line);background:var(--box-bg);border-radius:6px;padding:2px 8px}' +
-'#icQtySheet .q2{display:flex;flex-wrap:wrap;gap:3px 22px;margin-top:5px}' +
-'#icQtySheet .qk{font-size:8px;color:#555}' +
-'#icQtySheet .qv{font-size:10px;font-weight:700}' +
-'#icQtySheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;font-variant-numeric:tabular-nums}' +
+'#icQtySheet .qc{font-size:11.5px;color:#444}' +
+'#icQtySheet .qn{font-size:13.5px;font-weight:700}' +
+'#icQtySheet .q2{display:flex;flex-wrap:wrap;gap:3px 26px;margin-top:2.2mm}' +
+'#icQtySheet .qk{font-size:10px;color:#444}' +
+'#icQtySheet .qv{font-size:12.5px;font-weight:700}' +
+'#icQtySheet .q3{margin-top:1.4mm}' +
+'#icQtySheet .q3 .qv{font-size:10.5px}' +
+'#icQtySheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;font-variant-numeric:tabular-nums;border:0}' +
 '#icQtySheet thead{display:table-header-group}' +
 '#icQtySheet tr{page-break-inside:avoid}' +
-'#icQtySheet th{background:var(--box-bg);color:var(--navy);border:1px solid #c6c9d0;padding:4px 6px;font-size:10.5px;font-weight:700;text-align:start;position:static}' +
-'#icQtySheet td{border:1px solid #c9cdde;padding:4px 6px;vertical-align:middle;color:#000;background:#fff;word-wrap:break-word}' +
+'#icQtySheet th{background:var(--navy);color:#fff;border:0;padding:1.9mm 2.2mm;font-size:10.5px;font-weight:700;text-align:start;position:static}' +
+'#icQtySheet td{border:0;border-bottom:.2mm solid #c9cdde;padding:1.5mm 2.2mm;vertical-align:middle;color:#000;background:#fff;word-wrap:break-word}' +
 '#icQtySheet .r{text-align:end;white-space:nowrap}' +
-'#icQtySheet td.n{color:#555;text-align:center}' +
+'#icQtySheet td.n,#icQtySheet th.n{color:#555;text-align:center;white-space:nowrap;padding-inline:1mm}' +
+'#icQtySheet th.n{color:#fff}' +
 '#icQtySheet td.k,#icQtySheet td.d{white-space:nowrap}' +
 '#icQtySheet td small{display:block;font-size:9px;color:#555}' +
 '#icQtySheet td.qi{color:var(--good);font-weight:700}' +
 '#icQtySheet td.qo{color:var(--bad);font-weight:700}' +
 '#icQtySheet td.z{color:#aaa}' +
-'#icQtySheet td.b{background:var(--box-bg);font-weight:700}' +
-'#icQtySheet tr.in td.b{color:var(--good)}' +
-'#icQtySheet tr.out td.b{color:var(--bad)}' +
-'#icQtySheet tr.op td{background:#fafafa;font-weight:700;color:#555}' +
-'#icQtySheet tfoot td{background:var(--box-bg);font-weight:700}' +
+'#icQtySheet td.b{font-weight:700;color:var(--navy)}' +
+'#icQtySheet tr.op td{font-weight:700;color:#444;border-bottom:.3mm solid var(--navy)}' +
+'#icQtySheet tfoot{display:table-row-group}' +
+'#icQtySheet tfoot td{font-weight:700;color:var(--navy);border-top:.4mm solid var(--navy);border-bottom:.4mm solid var(--navy)}' +
 '#icQtySheet th,#icQtySheet td{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
 '}';
-var PAGE = '@media print{@page{size:A4 portrait;margin:10mm}}', done = false, DASH = String.fromCharCode(8211);
+var PAGE = '@media print{@page{size:A4 portrait;margin:10mm}@page :left{size:A4 portrait}@page :right{size:A4 portrait}}', CO = ['Co. Dashboard', 'Co. Dashboard'], done = false, DASH = String.fromCharCode(8211);
 function T(s) { return window.jmT ? window.jmT(s) : s; }
 function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-function style(txt, id) { var s = document.createElement('style'); if (id) s.id = id; s.textContent = txt; document.head.appendChild(s); return s; }
+function style(txt) { var s = document.createElement('style'); s.textContent = txt; document.body.appendChild(s); return s; }
 function kv(k, v) { return '<span><span class="qk">' + esc(T(k)) + '</span> <span class="qv">' + v + '</span></span>'; }
 function ltr(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
 function build(C) {
 var F = C.F, L = C.L, AVG = C.AVG, K = C.K, h = '', ti = 0, to = 0, q = function (v) { return C.fq(v / F); };
-h += '<div class="qh"><div class="q1"><span class="qc">' + esc(C.item.c) + '</span><span class="qn" dir="auto">' + esc(C.item.n) + '</span><span class="qt">' + esc(T('Quantities')) + '</span></div><div class="q2">' +
+h += '<table><colgroup><col style="width:38px"><col style="width:76px"><col style="width:78px"><col><col style="width:76px"><col style="width:76px"><col style="width:86px"></colgroup>' +
+'<thead><tr><th class="hd" colspan="7"><div class="q0" data-no-i18n><b class="e" dir="ltr">' + CO[1] + '</b><b class="a" dir="rtl">' + CO[0] + '</b></div><div class="qt">' + esc(T('Item Card')) + '</div>' +
+'<div class="q1"><span class="qc">' + esc(C.item.c) + '</span><span class="qn" dir="auto">' + esc(C.item.n) + '</span></div><div class="q2">' +
 (AVG ? '' : kv('Lot', L ? ltr(L[1]) : DASH) + (L && L[2] ? kv('Expiry', ltr(L[2])) : '')) +
-kv('Unit', esc(C.UN)) + kv('Period', ltr(C.dmy(C.from) + ' ' + DASH + ' ' + C.dmy(C.to))) +
-kv('Warehouse', '<bdi>' + esc(T(C.scope)) + '</bdi>') + kv('Balance', ltr(q(K.bal) + ' ' + C.UN)) + '</div></div>';
-h += '<table><colgroup><col style="width:28px"><col style="width:76px"><col style="width:78px"><col><col style="width:76px"><col style="width:76px"><col style="width:86px"></colgroup>' +
-'<thead><tr><th>#</th><th>' + esc(T('DATE')) + '</th><th>' + esc(T('TYPE')) + '</th><th>' + esc(T('DETAILS')) + '</th><th class="r">' + esc(T('IN QTY')) + '</th><th class="r">' + esc(T('OUT QTY')) + '</th><th class="r">' + esc(T('BALANCE')) + '</th></tr></thead><tbody>';
+kv('Period', ltr(C.dmy(C.from) + ' ' + DASH + ' ' + C.dmy(C.to))) + '</div><div class="q2 q3">' + kv('Unit', esc(C.UN)) +
+kv('Warehouse', '<bdi>' + esc(T(C.scope)) + '</bdi>') + kv('Balance', ltr(q(K.bal) + ' ' + C.UN)) + '</div></th></tr>' +
+'<tr><th class="n">#</th><th>' + esc(T('DATE')) + '</th><th>' + esc(T('TYPE')) + '</th><th>' + esc(T('DETAILS')) + '</th><th class="r">' + esc(T('IN QTY')) + '</th><th class="r">' + esc(T('OUT QTY')) + '</th><th class="r">' + esc(T('BALANCE')) + '</th></tr></thead><tbody>';
 h += '<tr class="op"><td class="n"></td><td class="d">' + esc(C.dmy(C.from)) + '</td><td colspan="2">' + esc(T('Opening balance')) + '</td><td class="r z">' + DASH + '</td><td class="r z">' + DASH + '</td><td class="r b">' + q(+C.DATA.open[0]) + '</td></tr>';
 C.rows.forEach(function (w, n) {
 var d = w.r, isIn = w.qi > 0;
@@ -391,7 +398,7 @@ b.addEventListener('click', fn);
 m.appendChild(b);
 },
 print: function (C) {
-var el = document.getElementById('icQtySheet'), pg, orig = document.title, back;
+var el = document.getElementById('icQtySheet'), pg, orig = document.title, back, last;
 if (!C || !C.K) return;
 if (!done) { style(CSS); done = true; }
 if (!el) { el = document.createElement('div'); el.id = 'icQtySheet'; document.body.appendChild(el); }
@@ -399,11 +406,13 @@ el.innerHTML = build(C);
 pg = style(PAGE);
 document.title = 'Item Card ' + C.item.c + ' qty ' + (C.AVG ? 'average' : C.L ? C.L[1] : '') + ' ' + C.dmy(C.from) + '-' + C.dmy(C.to);
 document.body.classList.add('ic-qty');
+last = function () { document.body.appendChild(pg); };
 back = function () {
 document.title = orig; document.body.classList.remove('ic-qty');
 if (pg.parentNode) pg.parentNode.removeChild(pg);
-window.removeEventListener('afterprint', back);
+window.removeEventListener('afterprint', back); window.removeEventListener('beforeprint', last);
 };
+window.addEventListener('beforeprint', last);
 window.addEventListener('afterprint', back);
 window.print();
 },

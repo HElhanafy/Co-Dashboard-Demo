@@ -131,7 +131,6 @@ x = c.L[j];
 h += '<tr><td class="cd">' + esc(x.m[1]) + '</td><td>' + esc(x.m[3]) + '</td>' + (lots ? '<td class="lt">' + esc(x.lot) + '</td><td class="lt">' + esc(x.exp) + '</td>' : '') + '<td>' + esc(x.m[7] || x.m[4]) + '</td><td class="num">' + nf(x.qty, 0, 3) + '</td><td class="num">' + money(x.uc) + '</td><td class="num">' + money(x.v) + '</td>' + (x.sp ? '<td class="num">' + money(x.sp) + '</td><td class="num">' + money(x.sv) + '</td><td class="num">' + net(x.pf) + '</td><td class="num">' + gauge(x.pf, x.sv) + '</td>' : nop + nop + nop + nop) + '</tr>';
 }
 }
-if (R.rn) { h += '<tr class="sc-res"><td colspan="' + (n - 5) + '">' + T('Value left on lots without quantity') + ' (' + nf(R.rn, 0, 0) + ')</td><td class="num">' + net(R.res) + '</td><td colspan="4"></td></tr>'; }
 h += R.L.length || R.rn ? '<tr class="total-row"><td colspan="' + (n - 5) + '">' + T('Total') + '</td><td class="num">' + money(R.v) + '</td><td></td><td class="num">' + money(R.sv) + '</td><td class="num">' + net(R.sv - R.pc) + '</td><td class="num">' + gauge(R.sv - R.pc, R.sv) + '</td></tr>' : '<tr><td colspan="' + n + '" class="sc-empty">' + T('No stock in this selection') + '</td></tr>';
 el('costBody').innerHTML = h + '</tbody></table>';
 }
@@ -160,7 +159,6 @@ i.W.forEach(function (x, k) { w += '<col min="' + (k + 1) + '" max="' + (k + 1) 
 window.svXlsx.save(T(stN()) + ' - ' + scopeTxt() + ' - ' + dmy(at), i.H, i.L, w + '</cols>', (diff ? 'Stock_Count_Differences_' + (sum ? 'Summary_' : '') : 'Stock_Cost_' + stF() + 'Warehouses_') + at + '.xlsx', diff ? 'Differences' : 'Cost'); return;
 }
 R.co.forEach(function (c) { c.L.forEach(function (x) { L.push([[c.name, 0], [x.m[1], 3], [x.m[3], 0]].concat(lots ? [[x.lot, 3], [x.exp, 3]] : [], [[x.m[7] || x.m[4], 0], [x.qty, 6], [x.uc, 6], [x.v, 5]], x.sp ? [[x.sp, 6], [x.sv, 5], [x.pf, 5], pct(x.rt)] : [['', 0], ['', 0], ['', 0], ['', 0]])); }); });
-if (R.rn) { tail(T('Value left on lots without quantity') + ' (' + R.rn + ')', R.res); }
 tail(T('Total'), R.v, [[R.sv, 5], [R.sv - R.pc, 5], pct(R.sv ? (R.sv - R.pc) / R.sv : 0)]);
 for (i = 0; i < W.length; i++) { w += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + W[i] + '" customWidth="1"/>'; }
 window.svXlsx.save(T(stN()) + ' - ' + scopeTxt() + ' - ' + dmy(at), H, L, w + '</cols>', 'Stock_Cost_' + stF() + (lots ? 'Lots_' : 'Items_') + at + '.xlsx', 'Cost');

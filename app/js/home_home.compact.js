@@ -299,6 +299,7 @@ if (!g) { g = G[x[0]] = { n: 0, r: 0, h: ['', '', ''] }; S.push(x[0]); }
 if (x[1] === 'r') { g.n++; g.r++; nr++; } else if (x[1] !== 'n') { g.n++; na++; }
 g.h[x[1] === 'r' ? 0 : x[1] === 'n' ? 2 : 1] += '<a class="hm-al-row' + (x[6] ? ' k' : '') + '" href="' + x[5] + '"' + (x[7] ? ' onclick="try{sessionStorage.setItem(\'jmGo\',\'' + x[7] + '\')}catch(e){}"' : '') + '><u class="' + x[1] + '"></u><span><b>' + x[2] + '</b>' + (x[3] ? '<small>' + x[3] + '</small>' : '') + '</span><em class="' + x[1] + '">' + x[4] + '</em></a>';
 }
+S.sort(function (p, q) { var a1 = idxOf(AL_ORD, p), b1 = idxOf(AL_ORD, q); return (a1 < 0 ? 99 : a1) - (b1 < 0 ? 99 : b1) || (p < q ? -1 : p > q ? 1 : 0); });
 for (i = 0; i < S.length; i++) { g = G[S[i]]; h += '<div class="hm-al-card"><div class="hm-al-ch"><b>' + S[i] + '</b>' + (g.n ? '<i class="' + (g.r ? 'r' : 'a') + '">' + g.n + '</i>' : '') + '</div><div class="hm-al-rows">' + g.h[0] + g.h[1] + g.h[2] + '</div></div>'; }
 el('hm-alerts').innerHTML = h ? '<div class="hm-al-head"><b>Needs attention</b><span><u class="r"></u>Urgent <strong>' + nr + '</strong></span><span><u class="a"></u>Soon <strong>' + na + '</strong></span></div><div class="hm-al-grid">' + h + '</div>' : '';
 }
@@ -360,9 +361,13 @@ pull();
 function pullArc() {
 apex.server.process('HOME_ARC_AJAX', {}, { dataType: 'json', success: function (d) { if (d && d.ok && d.arc && D) { D.arc = d.arc; alerts(); } } });
 }
+var AL_ORD = ['Receivables', 'Target', 'Inventory', 'Cost recalculation', 'Archive', 'Rents', 'Human Resources', 'Vehicles'];
+function idxOf(arr, v) { var k; for (k = 0; k < arr.length; k++) { if (arr[k] === v) { return k; } } return -1; }
 function pullAl() {
-['RENT_AJAX', 'EMPEVAL_AJAX', 'EMP_ALERT_AJAX', 'FLEET_ALERT_AJAX'].forEach(function (p) {
-apex.server.process(p, { x01: 'alert' }, { dataType: 'json', success: function (d) { if (d && d.ok && d.al && d.al.length && D) { D.al = (D.al || []).concat(d.al); alerts(); } }, error: function () { return; } });
+var ps = ['RENT_AJAX', 'EMPEVAL_AJAX', 'EMP_ALERT_AJAX', 'FLEET_ALERT_AJAX', 'COST_ALERT_AJAX'], left = ps.length, got = [];
+function done() { left--; if (left === 0 && got.length && D) { D.al = (D.al || []).concat(got); alerts(); } }
+ps.forEach(function (p) {
+apex.server.process(p, { x01: 'alert' }, { dataType: 'json', success: function (d) { if (d && d.ok && d.al && d.al.length) { got = got.concat(d.al); } done(); }, error: function () { done(); } });
 });
 }
 function pull() {

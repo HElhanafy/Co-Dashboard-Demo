@@ -185,7 +185,8 @@ avg = s.bal > 0.0005 ? s.val / s.bal : 0;
 x = { r: r, qi: qi, qo: qo, c: c, lc: c,
 sp: r[12] === null ? null : +r[12] / (+r[10] || 1) * F,
 pp: r[13] === null ? null : +r[13] / (+r[10] || 1) * F };
-if (ADM && c && avg && r[4] !== 1 && r[4] !== 8 && r[5] !== 6 && Math.abs(c - avg) > 0.0005) { x.odd = true; x.ref = avg; odd++; }
+if (ADM && r[5] === 4) { if (r[23] !== null && r[23] !== undefined && Math.abs(c - +r[23]) > 0.0005) { x.odd = true; x.ref = +r[23]; x.ret = true; odd++; } }
+else if (ADM && c && avg && r[4] !== 1 && r[4] !== 8 && r[5] !== 6 && r[2] !== 1320104 && (r[5] !== 1 || r[4] === 7) && Math.abs(c - avg) > 0.0005) { x.odd = true; x.ref = avg; odd++; }
 else if (ADM && r[5] === 6 && r[22] !== null && r[22] !== undefined && Math.abs(c - +r[22]) > 0.0005) { x.odd = true; x.ref = +r[22]; x.xfer = true; odd++; }
 s.bal += qi - qo; s.val += (qi - qo) * c;
 x.vi = qi * c; x.vo = qo * c;

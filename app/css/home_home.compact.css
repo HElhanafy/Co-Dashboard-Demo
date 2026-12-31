@@ -241,8 +241,8 @@ a.hm-k-vio { border-left-color: #7a4fc4; }
 .hm-al-head span { display: inline-flex; align-items: center; gap: 6px; font: 600 var(--fs-label) var(--hm-body); color: var(--muted); }
 .hm-al-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .hm-al-head u { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.hm-al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.hm-al-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; min-width: 0; overflow: hidden; }
+.hm-al-grid { column-width: 232px; column-gap: 12px; margin-bottom: 4px; }
+.hm-al-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; min-width: 0; overflow: hidden; break-inside: avoid; margin: 0 0 12px; }
 .hm-al-ch { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); background: var(--box-bg); }
 .hm-al-ch b { font: 600 var(--fs-body) var(--hm-body); color: var(--navy); }
 .hm-al-ch i { font: 700 var(--fs-hint) var(--hm-body); font-variant-numeric: tabular-nums; color: #fff; margin-inline-start: auto; border-radius: var(--box-r); min-width: 22px; line-height: 20px; text-align: center; padding: 0 6px; }

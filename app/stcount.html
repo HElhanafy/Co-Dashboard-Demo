@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/p0_jm_tokens.compact.css">
 <link rel="stylesheet" href="css/p0_sidebar.compact.css">
 <link rel="stylesheet" href="css/p0_sales.doc.compact.css">
+<link rel="stylesheet" href="css/p0_jm.po.compact.css">
 <link rel="stylesheet" href="css/stcount_sales.compact.css">
 <link rel="stylesheet" href="../shim/responsive.css">
 <script src="../data/load.js"></script>
@@ -323,7 +324,7 @@ x += '</row>';
 var last = colRef(nc - 1) + r;
 var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-'<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+'<sheetViews><sheetView' + (window.JM_LANG === 'AR' ? ' rightToLeft="1"' : '') + ' workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
 '<sheetFormatPr defaultRowHeight="15"/>' + widths + '<sheetData>' + x + '</sheetData>' +
 '<autoFilter ref="A2:' + last + '"/></worksheet>';
 var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -484,13 +485,13 @@ function make(c) {
 var o = { W: [], S: [], before: 0, after: 0, waste: 0, end: 0, q: [0, 0], v: [0, 0], res: 0 }, i, j, s, r, m, w, x;
 C = c; R = o;
 for (i = 0; i < c.stores.length; i++) {
-s = c.stores[i]; w = { s: s, L: [], q: [0, 0], v: [0, 0], res: 0, before: 0, after: 0, waste: 0, end: 0, used: 0 }; o.S.push(w);
+s = c.stores[i]; w = { s: s, L: [], q: [0, 0], v: [0, 0], res: 0, before: 0, after: 0, hand: 0, waste: 0, end: 0, used: 0 }; o.S.push(w);
 for (j = 0; j < s.rows.length; j++) {
 r = s.rows[j]; m = c.items[r[0]];
 if (!c.itemOk(m)) { continue; }
 x = [c.amt(r, 'before'), c.amt(r, 'after'), c.amt(r, 'end')];
-if (x[0][0] || x[1][0] || x[2][0] || r[6] || r[10]) { w.used = 1; }
-w.before += x[0][1]; w.after += x[1][1]; w.end += x[2][1]; w.waste += r[10] || 0; w.res += x[1][1] - x[0][1];
+if (x[0][0] || x[1][0] || x[2][0] || r[6] || r[10] || Math.abs(x[0][1]) >= 0.005 || Math.abs(x[1][1]) >= 0.005 || Math.abs(x[2][1]) >= 0.005) { w.used = 1; }
+w.before += x[0][1]; w.after += x[1][1]; if (x[1][0]) { w.hand += x[1][1]; } w.end += x[2][1]; w.waste += r[10] || 0; w.res += x[1][1] - x[0][1];
 if (Math.abs(r[6] || 0) < 0.000001) { continue; }
 w.res -= r[8];
 x = { m: m, lot: r[1], exp: r[2], n: j, d: r[6] / m[6], v: r[8], cnt: (r[3] - (r[9] || 0)) / m[6] }; x.bal = x.cnt - x.d;
@@ -504,7 +505,7 @@ for (j = 0; j < 2; j++) { o.q[j] += w.q[j]; o.v[j] += w.v[j]; }
 o.W.push(w);
 }
 o.net = o.v[1] - o.v[0];
-o.pend = 0; o.S.forEach(function (w) { w.pend = !c.waste && c.docs && +w.s.t === 2 ? -w.after : 0; o.pend += w.pend; });
+o.pend = 0; o.S.forEach(function (w) { w.pend = !c.waste && c.docs && +w.s.t === 2 ? -w.hand : 0; o.pend += w.pend; });
 return o;
 }
 function qty(v) { return C.nf(v, 0, 3); }
@@ -1046,6 +1047,7 @@ window.scRecPrint = { balance: function (s) { paper(s, go); }, moves: function (
 <script src="js/p0_gl.stmt.compact.js"></script>
 <script src="js/p0_jm.cards.compact.js"></script>
 <script src="js/p0_jm.ask.compact.js"></script>
+<script src="js/p0_jm.po.compact.js"></script>
 <script src="js/stcount_stcount.cost.compact.js"></script>
 <script src="js/stcount_stcount.compact.js"></script>
 <script src="../shim/responsive.js"></script>

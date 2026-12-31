@@ -16,10 +16,10 @@ function say(t) { el('tableLoader').style.display = t ? '' : 'none'; el('tableLo
 function isSut(m) { return String(m[9]) === '1001' || /SUTU/i.test(m[0]); }
 function has(s, q) { return String(s || '').toLowerCase().search(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) !== -1; }
 function stN() { return { before: 'Stock value before the count', diff: sum ? 'Warehouse count differences report' : 'Count differences', after: D && D.waste ? 'Stock value after the count and before excluding expired' : D && D.docs ? 'Stock value after the count' : 'Stock value at cost', end: 'Net stock value excluding expired' }[stage]; }
-function amt(r, s) { var g = s || stage, w = g !== 'end', b = g === 'before', x = [r[3] - (w ? r[9] || 0 : 0) - (b ? r[6] || 0 : 0), r[5] - (w ? r[10] || 0 : 0) - (b ? r[7] || 0 : 0)]; return Math.abs(x[0]) < 0.000001 ? [0, 0] : x; }
+function amt(r, s) { var g = s || stage, w = g !== 'end', b = g === 'before', x = [r[3] - (w ? r[9] || 0 : 0) - (b ? r[6] || 0 : 0), r[5] - (w ? r[10] || 0 : 0) - (b ? r[7] || 0 : 0)]; return Math.abs(x[0]) < 0.000001 ? [0, x[1]] : x; }
 function itemOk(m) { var q = qry.toLowerCase(); return (!cls || String(m[9]) === cls) && (!q || has(m[1], q) || has(m[2], q) || has(m[3], q)); }
 function collect() {
-var o = { S: [], sv: 0, pc: 0, np: 0, ns: 0, npi: {}, npn: 0, L: [], by: {}, cl: {}, co: [], v: 0, sut: 0, st: 0, lots: {}, nl: 0, items: {}, ni: 0 }, i, j, w, r, m, k, x, hit, q, v, z, p;
+var o = { S: [], sv: 0, pc: 0, np: 0, ns: 0, res: 0, rn: 0, npi: {}, npn: 0, L: [], by: {}, cl: {}, co: [], v: 0, sut: 0, st: 0, lots: {}, nl: 0, items: {}, ni: 0 }, i, j, w, r, m, k, x, hit, q, v, z, p;
 for (i = 0; i < D.stores.length; i++) {
 w = D.stores[i]; hit = 0;
 if (!sc.ok(w.c, w.t) || (store && w.c !== store)) { continue; }
@@ -28,7 +28,10 @@ for (j = 0; j < w.rows.length; j++) {
 r = w.rows[j]; m = D.items[r[0]];
 if (!itemOk(m)) { continue; }
 x = amt(r); q = x[0]; v = x[1];
-if (!q) { continue; }
+if (!q) {
+if (Math.abs(v) >= 0.005) { o.v += v; z.v += v; z.np += v; o.res += v; o.rn++; z.r = 1; if (isSut(m)) { o.sut += v; } }
+continue;
+}
 o.v += v; z.v += v; if (isSut(m)) { o.sut += v; }
 hit = 1; p = z.no ? 0 : m[10] || 0;
 if (p > 0) { z.sv += q / m[6] * p; z.pc += v; } else { z.np += v; if (z.no) { o.ns += v; } else if (!o.npi[r[0]]) { o.npi[r[0]] = 1; o.npn++; } }
@@ -39,7 +42,7 @@ x = o.by[k];
 if (!x) { x = o.by[k] = { m: m, lot: r[1], exp: r[2], q: 0, v: 0, sq: 0, sc: 0, n: o.L.length }; o.L.push(x); }
 x.q += q; x.v += v; if (p > 0) { x.sq += q; x.sc += v; }
 }
-o.st += hit; if (hit) { o.S.push(z); o.sv += z.sv; o.pc += z.pc; o.np += z.np; }
+o.st += hit; if (hit || z.r) { o.S.push(z); o.sv += z.sv; o.pc += z.pc; o.np += z.np; }
 }
 for (i = 0; i < o.L.length; i++) {
 x = o.L[i]; x.qty = x.q / x.m[6]; x.uc = x.qty ? x.v / x.qty : 0; x.sp = x.sq ? x.m[10] : 0; x.sv = x.sq / x.m[6] * x.sp; x.pf = x.sp ? x.sv - x.sc : 0; x.rt = x.sv ? x.pf / x.sv : 0; k = String(x.m[9]);
@@ -110,7 +113,7 @@ x = R.sv - R.pc; c = T('SAR');
 cards([{ tone: 'hero', ico: 'box', t: T({ before: 'Before the count', after: D.docs ? 'After the count' : 'Stock value at cost', end: 'Net stock' }[stage]), chip: scopeTxt(1), v: money(R.v), cur: c, split: [{ n: T('Supplies'), v: R.v - R.sut, x: money(R.v - R.sut) }, { n: T('Surgical sutures'), v: R.sut, x: money(R.sut) }] },
 { ico: 'tag', t: T('Value at sale price'), v: money(R.sv), cur: c, split: [{ n: T('Cost'), v: R.pc, x: money(R.pc) }, { n: T('Expected profit'), v: x, x: net(x) }] },
 { tone: 'plum', ico: 'up', t: T('Expected profit'), v: net(x), cur: c, ring: R.sv ? x / R.sv : 0, ringT: T('Profit %') },
-{ ico: 'off', t: T('Cost outside the profit'), v: money(R.np), cur: c, list: [[T('Without a sale price') + ' (' + nf(R.npn, 0, 0) + ' ' + T('items') + ')', money(R.np - R.ns)], [T('Expired and samples'), money(R.ns)]] },
+{ ico: 'off', t: T('Cost outside the profit'), v: money(R.np), cur: c, list: [[T('Without a sale price') + ' (' + nf(R.npn, 0, 0) + ' ' + T('items') + ')', money(R.np - R.ns - R.res)], [T('Expired and samples'), money(R.ns)]].concat(R.rn ? [[T('Lots without quantity') + ' (' + nf(R.rn, 0, 0) + ')', net(R.res)]] : []) },
 { ico: 'layers', t: T('Lots on hand'), v: nf(R.nl, 0, 0), stat: [[nf(R.ni, 0, 0), T('items')], [nf(R.st, 0, 0), T('warehouses')]] }]);
 if (ware) {
 window.scWare.make({ S: R.S, all: R, T: T, esc: esc, nm: nm, net: net, rate: gauge, fill: J ? J.fill : function (s, t) { return t; }, shut: shut });
@@ -128,7 +131,8 @@ x = c.L[j];
 h += '<tr><td class="cd">' + esc(x.m[1]) + '</td><td>' + esc(x.m[3]) + '</td>' + (lots ? '<td class="lt">' + esc(x.lot) + '</td><td class="lt">' + esc(x.exp) + '</td>' : '') + '<td>' + esc(x.m[7] || x.m[4]) + '</td><td class="num">' + nf(x.qty, 0, 3) + '</td><td class="num">' + money(x.uc) + '</td><td class="num">' + money(x.v) + '</td>' + (x.sp ? '<td class="num">' + money(x.sp) + '</td><td class="num">' + money(x.sv) + '</td><td class="num">' + net(x.pf) + '</td><td class="num">' + gauge(x.pf, x.sv) + '</td>' : nop + nop + nop + nop) + '</tr>';
 }
 }
-h += R.L.length ? '<tr class="total-row"><td colspan="' + (n - 5) + '">' + T('Total') + '</td><td class="num">' + money(R.v) + '</td><td></td><td class="num">' + money(R.sv) + '</td><td class="num">' + net(R.sv - R.pc) + '</td><td class="num">' + gauge(R.sv - R.pc, R.sv) + '</td></tr>' : '<tr><td colspan="' + n + '" class="sc-empty">' + T('No stock in this selection') + '</td></tr>';
+if (R.rn) { h += '<tr class="sc-res"><td colspan="' + (n - 5) + '">' + T('Value left on lots without quantity') + ' (' + nf(R.rn, 0, 0) + ')</td><td class="num">' + net(R.res) + '</td><td colspan="4"></td></tr>'; }
+h += R.L.length || R.rn ? '<tr class="total-row"><td colspan="' + (n - 5) + '">' + T('Total') + '</td><td class="num">' + money(R.v) + '</td><td></td><td class="num">' + money(R.sv) + '</td><td class="num">' + net(R.sv - R.pc) + '</td><td class="num">' + gauge(R.sv - R.pc, R.sv) + '</td></tr>' : '<tr><td colspan="' + n + '" class="sc-empty">' + T('No stock in this selection') + '</td></tr>';
 el('costBody').innerHTML = h + '</tbody></table>';
 }
 function load() {
@@ -156,6 +160,7 @@ i.W.forEach(function (x, k) { w += '<col min="' + (k + 1) + '" max="' + (k + 1) 
 window.svXlsx.save(T(stN()) + ' - ' + scopeTxt() + ' - ' + dmy(at), i.H, i.L, w + '</cols>', (diff ? 'Stock_Count_Differences_' + (sum ? 'Summary_' : '') : 'Stock_Cost_' + stF() + 'Warehouses_') + at + '.xlsx', diff ? 'Differences' : 'Cost'); return;
 }
 R.co.forEach(function (c) { c.L.forEach(function (x) { L.push([[c.name, 0], [x.m[1], 3], [x.m[3], 0]].concat(lots ? [[x.lot, 3], [x.exp, 3]] : [], [[x.m[7] || x.m[4], 0], [x.qty, 6], [x.uc, 6], [x.v, 5]], x.sp ? [[x.sp, 6], [x.sv, 5], [x.pf, 5], pct(x.rt)] : [['', 0], ['', 0], ['', 0], ['', 0]])); }); });
+if (R.rn) { tail(T('Value left on lots without quantity') + ' (' + R.rn + ')', R.res); }
 tail(T('Total'), R.v, [[R.sv, 5], [R.sv - R.pc, 5], pct(R.sv ? (R.sv - R.pc) / R.sv : 0)]);
 for (i = 0; i < W.length; i++) { w += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + W[i] + '" customWidth="1"/>'; }
 window.svXlsx.save(T(stN()) + ' - ' + scopeTxt() + ' - ' + dmy(at), H, L, w + '</cols>', 'Stock_Cost_' + stF() + (lots ? 'Lots_' : 'Items_') + at + '.xlsx', 'Cost');

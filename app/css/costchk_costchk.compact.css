@@ -567,6 +567,9 @@ tr.ic-dl.me td { background: #f0f0f8 !important; }
 .chip.two.rXFER { border-color: rgba(123,79,176,0.5); color: var(--purple); }
 .chip.two.rAVG.on { background: #d98a00; border-color: #d98a00; color: #fff; }
 .chip.two.rXFER.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+.rule.rRET { background: rgba(34,184,207,0.12); color: var(--pink); }
+.chip.two.rRET { border-color: rgba(34,184,207,0.5); color: var(--pink); }
+.chip.two.rRET.on { background: var(--pink); border-color: var(--pink); color: #fff; }
 tbody tr.lnk { cursor: pointer; }
 tbody tr.lnk:hover td { background: var(--navy-a06) !important; }
 td.num.neg, .ic-v.neg, .ic-v .neg { color: var(--bad) !important; }

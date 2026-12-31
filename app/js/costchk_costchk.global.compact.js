@@ -162,11 +162,11 @@ save('Cost_Check_' + C.CUR[0] + '_' + String(C.CUR[3]).replace(/[^0-9A-Za-z_-]/g
 '<col min="6" max="6" width="30" customWidth="1"/><col min="7" max="' + head.length + '" width="12" customWidth="1"/></cols>');
 return;
 }
-head = ['#', 'ITEM', 'DESCRIPTION', 'LOT', 'EXP', 'UNIT', 'LINES', 'OFF AVG', 'XFER', 'STORES', 'FIRST', 'LAST', 'MAX DIFF', 'IMPACT'];
+head = ['#', 'ITEM', 'DESCRIPTION', 'LOT', 'EXP', 'UNIT', 'LINES', 'OFF AVG', 'XFER', 'RETURN', 'STORES', 'FIRST', 'LAST', 'MAX DIFF', 'IMPACT'];
 x += xrow(1, [['Cost Check - lots with mis-costed lines - ' + base, 4]]) + xrow(2, head.map(function (hd) { return [hd, 1]; }));
 C.lots.forEach(function (l, n) {
 r++;
-x += xrow(r, [[n + 1, 7], [l[0], 3], [l[1], 0], [l[3], 3], [l[4] || null, 3], [l[13], 0], [+l[5], 7], [+l[11] || null, 7], [+l[12] || null, 7],
+x += xrow(r, [[n + 1, 7], [l[0], 3], [l[1], 0], [l[3], 3], [l[4] || null, 3], [l[13], 0], [+l[5], 7], [+l[11] || null, 7], [+l[12] || null, 7], [+l[14] || null, 7],
 [+l[6], 7], [l[7], 3], [l[8], 3], [+l[9], 5], [+l[10], 6]]);
 });
 save('Cost_Check_' + C.from + '_' + C.to + '.xlsx', 'Cost Check', x, head.length, r,

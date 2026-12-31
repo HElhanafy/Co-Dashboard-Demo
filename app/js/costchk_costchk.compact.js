@@ -33,7 +33,7 @@ return 'Other';
 }
 function catOf(tt, ef) { return tt === 1 ? 'pu' : tt === 2 ? 'sa' : (tt === 3 || tt === 4) ? 're' : tt === 9 ? (ef === 5 ? 'to' : 'ti') : 'ot'; }
 function kindTag(tt, ef, code) { return '<span class="kind k' + catOf(tt, ef) + '">' + esc(kindOf(tt, ef, code)) + '</span>'; }
-var RULES = { AVG: 'Off lot average', XFER: 'Transfer in <> out' };
+var RULES = { AVG: 'Off lot average', XFER: 'Transfer in <> out', RET: 'Return <> invoice' };
 function ruleBadge(rc) { return '<span class="rule r' + rc + '">' + (RULES[rc] || rc) + '</span>'; }
 function kv(k, v) { return '<span class="ic-kv"><span class="ic-k">' + k + '</span><span class="ic-v">' + v + '</span></span>'; }
 var from = META.defFrom, to = META.today, min = 0, store = null, rule = '', q = '', busy = false,
@@ -138,7 +138,7 @@ function paintChips() {
 var h, tot = 0, k;
 for (k in DATA.rules) { tot += DATA.rules[k]; }
 h = '<button type="button" class="chip two' + (rule ? '' : ' on') + '" data-r=""><span class="chip-t">All</span><span class="chip-sub">' + tot + ' lines</span></button>';
-['AVG', 'XFER'].forEach(function (rc) {
+['AVG', 'XFER', 'RET'].forEach(function (rc) {
 var n = DATA.rules[rc] || 0;
 h += '<button type="button" class="chip two r' + rc + (rule === rc ? ' on' : '') + (n ? '' : ' zero') + '" data-r="' + rc + '"><span class="chip-t">' + RULES[rc] + '</span><span class="chip-sub">' + n + ' lines</span></button>';
 });
@@ -165,25 +165,25 @@ badge.textContent = dmy(from) + ' ' + String.fromCharCode(8211) + ' ' + dmy(to);
 if (!asOf.textContent) { asOf.textContent = 'Data as of ' + (DATA.asof || META.asof || '-') + (DATA.win ? ' ' + SEP + ' ' + DATA.win : ''); asOf.classList.add('fresh'); }
 cardL1.innerHTML = '<span class="ic-name">Lines costed off the cost they should carry</span><span class="ic-wh"><bdi>' + esc(storeName()) + '</bdi></span>';
 cardL2.innerHTML = kv('Lots', V.length) + kv('Items', ni) + kv('Lines', lines) +
-kv('Impact', '<span class="' + sgn(imp) + '">' + fm(imp) + '</span> <i>qty x diff, base unit</i>') + kv('Rule', rule ? RULES[rule] : 'Both');
+kv('Impact', '<span class="' + sgn(imp) + '">' + fm(imp) + '</span> <i>qty x diff, base unit</i>') + kv('Rule', rule ? RULES[rule] : 'All');
 cardHead.style.display = '';
-var cols = ['#', 'ITEM', 'DESCRIPTION', 'LOT', 'EXP', 'UNIT', 'LINES', 'OFF AVG', 'XFER', 'STORES', 'FIRST', 'LAST', 'MAX DIFF', 'IMPACT'];
+var cols = ['#', 'ITEM', 'DESCRIPTION', 'LOT', 'EXP', 'UNIT', 'LINES', 'OFF AVG', 'XFER', 'RETURN', 'STORES', 'FIRST', 'LAST', 'MAX DIFF', 'IMPACT'];
 h = '<tr>'; cols.forEach(function (c, i) { h += '<th class="' + (i < 6 ? 'txt' : 'num') + '">' + c + '</th>'; }); tHead.innerHTML = h + '</tr>';
 h = '';
 V.forEach(function (l, n) {
 h += '<tr class="lnk" data-i="' + n + '" title="Click to see the flagged lines">' +
 '<td class="seq">' + (n + 1) + '</td><td class="doc">' + esc(l[0]) + '</td><td class="det"><bdi>' + esc(l[1]) + '</bdi></td>' +
 '<td class="doc lot">' + esc(l[3]) + '</td><td class="doc">' + esc(l[4] || DASH) + '</td><td class="doc">' + esc(l[13]) + '</td>' +
-'<td class="num"><b>' + l[5] + '</b></td><td class="num">' + (l[11] || DASH) + '</td><td class="num">' + (l[12] || DASH) + '</td>' +
+'<td class="num"><b>' + l[5] + '</b></td><td class="num">' + (l[11] || DASH) + '</td><td class="num">' + (l[12] || DASH) + '</td><td class="num">' + (l[14] || DASH) + '</td>' +
 '<td class="num">' + l[6] + '</td><td class="num">' + esc(l[7]) + '</td><td class="num">' + esc(l[8]) + '</td>' +
 '<td class="num">' + fc(+l[9]) + '</td><td class="num ' + sgn(+l[10]) + '"><b>' + fm(+l[10]) + '</b></td></tr>';
 });
 tBody.innerHTML = h;
 tFoot.innerHTML = '<tr class="tot"><td colspan="6">TOTAL ' + V.length + ' lots' + (q ? ' (filtered by item)' : '') + '</td>' +
-'<td class="num">' + lines + '</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="num ' + sgn(imp) + '">' + fm(imp) + '</td></tr>';
+'<td class="num">' + lines + '</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="num ' + sgn(imp) + '">' + fm(imp) + '</td></tr>';
 note.textContent = V.length ? V.length + ' lots' + SEP + lines + ' lines' : 'Nothing flagged for these filters';
 titleEl.textContent = 'Lots with mis-costed lines' + SEP + storeName();
-pfEl.innerHTML = [dmy(from) + ' - ' + dmy(to), esc(storeName()), rule ? RULES[rule] : 'Both rules', q ? 'Item "' + esc(q) + '"' : ''].filter(function (x) { return x; }).join('<span class="pf-sep">|</span>');
+pfEl.innerHTML = [dmy(from) + ' - ' + dmy(to), esc(storeName()), rule ? RULES[rule] : 'All rules', q ? 'Item "' + esc(q) + '"' : ''].filter(function (x) { return x; }).join('<span class="pf-sep">|</span>');
 if (excelBtn) { excelBtn.disabled = false; printBtn.disabled = false; }
 }
 tBody.addEventListener('click', function (e) {
@@ -212,7 +212,7 @@ docCrumb.innerHTML = '<span class="ic-c1">Lots</span>' + SEP + '<span class="ic-
 docHead.innerHTML = '<div class="ic-l1"><span class="ic-code">' + esc(CUR[0]) + '</span><span class="ic-name">' + esc(CUR[1]) + '</span>' +
 '<span class="ic-wh" title="ITEM_CONFG_ID' + SEP + 'lot">' + esc(CUR[2]) + SEP + 'lot ' + esc(CUR[3]) + (CUR[4] ? SEP + 'exp ' + esc(CUR[4]) : '') + '</span></div>' +
 '<div class="ic-l2">' + kv('Unit', esc(un)) + kv('Lines', LINES.length) + kv('Impact', '<span class="' + sgn(+CUR[10]) + '">' + fm(+CUR[10]) + '</span>') +
-kv('Read', '<i>SHOULD BE = lot average in the warehouse at the date (AVG) or the sender\'s cost (XFER); fix the line in the system to that cost</i>') + '</div>';
+kv('Read', '<i>SHOULD BE = lot average in the warehouse at the date (AVG), the sender\'s cost (XFER) or the cost of the lot in the invoice of the return (RET); fix the line in the system to that cost</i>') + '</div>';
 var cols = ['#', 'DATE', 'DOC #', 'TYPE', 'RULE', 'WAREHOUSE', 'QTY', 'LINE COST', 'SHOULD BE', 'DIFF', 'IMPACT', 'CARD'];
 h = '<tr>'; cols.forEach(function (c, i) { h += '<th class="' + (i < 6 || i === 11 ? 'txt' : 'num') + '">' + c + '</th>'; }); docTHead.innerHTML = h + '</tr>';
 h = '';
@@ -333,7 +333,7 @@ window.print();
 function doExcel() {
 if (!DATA) { alert('Run the report first.'); return; }
 window.ccExcel({ VCH: VCH, CARD: CARD, K: CARD ? window.icCalc(CARD, true, false, 1) : null, CSN: CSN, LINES: LINES, CUR: CUR, lots: visLots(),
-from: from, to: to, scope: storeName(), rule: rule ? RULES[rule] : 'Both rules', kindOf: kindOf, RULES: RULES, dmy: dmy, fc: fc, party: party });
+from: from, to: to, scope: storeName(), rule: rule ? RULES[rule] : 'All rules', kindOf: kindOf, RULES: RULES, dmy: dmy, fc: fc, party: party });
 }
 (function () {
 var box = g('exportBox');

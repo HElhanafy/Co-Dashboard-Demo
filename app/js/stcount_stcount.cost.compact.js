@@ -42,7 +42,7 @@ x = o.by[k];
 if (!x) { x = o.by[k] = { m: m, lot: r[1], exp: r[2], q: 0, v: 0, sq: 0, sc: 0, n: o.L.length }; o.L.push(x); }
 x.q += q; x.v += v; if (p > 0) { x.sq += q; x.sc += v; }
 }
-o.st += hit; if (hit || z.r) { o.S.push(z); o.sv += z.sv; o.pc += z.pc; o.np += z.np; }
+o.st += hit; if (hit) { o.S.push(z); o.sv += z.sv; o.pc += z.pc; o.np += z.np; } else if (z.r) { o.np += z.np; }
 }
 for (i = 0; i < o.L.length; i++) {
 x = o.L[i]; x.qty = x.q / x.m[6]; x.uc = x.qty ? x.v / x.qty : 0; x.sp = x.sq ? x.m[10] : 0; x.sv = x.sq / x.m[6] * x.sp; x.pf = x.sp ? x.sv - x.sc : 0; x.rt = x.sv ? x.pf / x.sv : 0; k = String(x.m[9]);
